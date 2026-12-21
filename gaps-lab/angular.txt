@@ -1,0 +1,506 @@
+redirect { path: '', redirectTo: 'tmdb', pathMatch: 'full' },
+redirect { path: '**', redirectTo: '/' }
+route /
+route /about
+route /actors
+route /audio-languages
+route /logs
+route /recommended
+route /scan-history
+route /settings/emby
+route /settings/imdb
+route /settings/jellyfin
+route /settings/notifications
+route /settings/plex
+route /settings/radarr
+route /settings/schedule
+route /settings/sonarr
+route /settings/tmdb
+route /settings/tvdb
+route /settings/updates
+route /settings/user-preferences
+route /similar
+route /tv-completeness
+component app.component.ts
+component components/about/about.component.ts
+components/about/about.component.ts x1 (pageChange) setReleasePage($event)
+components/about/about.component.ts x1 routerLink /settings/updates
+component components/actors/actors.component.ts
+components/actors/actors.component.ts x1 (back) clearActor()
+components/actors/actors.component.ts x1 (cancelled) onIgnoreCancel()
+components/actors/actors.component.ts x1 (click) exportResults('csv')
+components/actors/actors.component.ts x1 (click) exportResults('xlsx')
+components/actors/actors.component.ts x1 (click) ignoreAll(group, $event)
+components/actors/actors.component.ts x1 (click) loadMore()
+components/actors/actors.component.ts x1 (click) refreshPopular()
+components/actors/actors.component.ts x2 (click) selectActor(person)
+components/actors/actors.component.ts x1 (click) send(gap, $event)
+components/actors/actors.component.ts x1 (click) toggleIgnore(gap, $event)
+components/actors/actors.component.ts x1 (click) unignoreAll(group, $event)
+components/actors/actors.component.ts x1 (confirmed) onIgnoreConfirm()
+components/actors/actors.component.ts x1 (exclusionsSelected) showExclusions = true; applyFilter()
+components/actors/actors.component.ts x1 (libraryToggle) toggleLibrarySelection($event)
+components/actors/actors.component.ts x1 (linkProviderChange) setResultLinkProvider($event)
+components/actors/actors.component.ts x1 (mediaTypeChange) setMediaType($event)
+components/actors/actors.component.ts x1 (ngModelChange) applyFilter()
+components/actors/actors.component.ts x1 (ngModelChange) onFilterChange()
+components/actors/actors.component.ts x1 (ngModelChange) onQueryChange()
+components/actors/actors.component.ts x1 (ngModelChange) onShowMinorChange()
+components/actors/actors.component.ts x1 (ratingSourceChange) onRatingSourceChange($event)
+components/actors/actors.component.ts x1 (retryImdb) loadImdbRatings(true)
+components/actors/actors.component.ts x1 (searchChange) applyFilter()
+components/actors/actors.component.ts x1 (showImdbRatingsChange) onRatingPrefsChange()
+components/actors/actors.component.ts x1 (showTmdbRatingsChange) onRatingPrefsChange()
+components/actors/actors.component.ts x1 (sortByChange) onSortChange()
+components/actors/actors.component.ts x1 (sortDirectionChange) applyFilter()
+components/actors/actors.component.ts x1 (viewChange) setView($event)
+components/actors/actors.component.ts x1 [(ngModel)] genreFilter
+components/actors/actors.component.ts x1 [(ngModel)] query
+components/actors/actors.component.ts x1 [(ngModel)] showFuture
+components/actors/actors.component.ts x1 [(ngModel)] showMinor
+components/actors/actors.component.ts x1 [(search)] resultFilter
+components/actors/actors.component.ts x1 [(showImdbRatings)] showImdbRatings
+components/actors/actors.component.ts x1 [(showTmdbRatings)] showTmdbRatings
+components/actors/actors.component.ts x1 [(sortBy)] sortBy
+components/actors/actors.component.ts x1 [(sortDirection)] sortDirection
+components/actors/actors.component.ts x1 [routerLink] ['/settings']
+component components/audio-analysis/audio-analysis.component.ts
+components/audio-analysis/audio-analysis.component.ts x1 (change) addRequired(requiredPicker.value); requiredPicker.value = ''
+components/audio-analysis/audio-analysis.component.ts x1 (change) toggleLibrary(library.title)
+components/audio-analysis/audio-analysis.component.ts x1 (click) cancelScan()
+components/audio-analysis/audio-analysis.component.ts x1 (click) clearLanguageCount(languageCount)
+components/audio-analysis/audio-analysis.component.ts x1 (click) confirmDelete = false
+components/audio-analysis/audio-analysis.component.ts x1 (click) confirmDelete = true
+components/audio-analysis/audio-analysis.component.ts x1 (click) deleteProfile()
+components/audio-analysis/audio-analysis.component.ts x1 (click) editing = !editing; confirmDelete = false
+components/audio-analysis/audio-analysis.component.ts x1 (click) exportResults('csv')
+components/audio-analysis/audio-analysis.component.ts x1 (click) exportResults('xlsx')
+components/audio-analysis/audio-analysis.component.ts x1 (click) recoverProfiles()
+components/audio-analysis/audio-analysis.component.ts x1 (click) removeRequired(code)
+components/audio-analysis/audio-analysis.component.ts x1 (click) resetFilters()
+components/audio-analysis/audio-analysis.component.ts x1 (click) runSavedScan()
+components/audio-analysis/audio-analysis.component.ts x1 (click) save()
+components/audio-analysis/audio-analysis.component.ts x1 (click) save(true)
+components/audio-analysis/audio-analysis.component.ts x1 (click) setDisplay('cards')
+components/audio-analysis/audio-analysis.component.ts x1 (click) setDisplay('table')
+components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(entry.key, false)
+components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(group.exclusion, true)
+components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(itemKey(item), true)
+components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(season.key, true)
+components/audio-analysis/audio-analysis.component.ts x1 (click) showExclusions = false
+components/audio-analysis/audio-analysis.component.ts x1 (click) showExclusions = true
+components/audio-analysis/audio-analysis.component.ts x1 (click) showFilters = !showFilters
+components/audio-analysis/audio-analysis.component.ts x1 (click) toggle(completeCollections, group.key)
+components/audio-analysis/audio-analysis.component.ts x1 (click) toggle(openSeasons, group.key + season.key)
+components/audio-analysis/audio-analysis.component.ts x1 (click) toggleGroup(group.key)
+components/audio-analysis/audio-analysis.component.ts x1 (click) toggleSortDirection()
+components/audio-analysis/audio-analysis.component.ts x1 (error) $any($event.target).hidden = true
+components/audio-analysis/audio-analysis.component.ts x12 (ngModelChange) changeFilters()
+components/audio-analysis/audio-analysis.component.ts x1 (ngModelChange) exclusionPage = 1
+components/audio-analysis/audio-analysis.component.ts x1 (ngModelChange) findLanguages($event)
+components/audio-analysis/audio-analysis.component.ts x1 (ngModelChange) select($event)
+components/audio-analysis/audio-analysis.component.ts x1 (ngModelChange) setKind($event)
+components/audio-analysis/audio-analysis.component.ts x1 (ngModelChange) setSchedule($event)
+components/audio-analysis/audio-analysis.component.ts x1 (ngModelChange) setSort($event)
+components/audio-analysis/audio-analysis.component.ts x1 (pageChange) exclusionPage = $event; resultsTop.scrollIntoView({ block: 'start' })
+components/audio-analysis/audio-analysis.component.ts x1 (pageChange) goToPage($event, resultsTop)
+components/audio-analysis/audio-analysis.component.ts x1 (toggle) !languageFinder.open && findLanguages('')
+components/audio-analysis/audio-analysis.component.ts x1 (toggle) metadata.open ? openExclusionDetails.add(entry.key) : openExclusionDetails.delete(entry.key)
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] draft.minimum
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] draft.multilingual
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] draft.name
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] draft.preferred
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] exclusionQuery
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.available
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.grouped
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.inconsistent
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.languageCount
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.library
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.missing
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.missingPreferred
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.monolingual
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.multilingualWithoutPreferred
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.query
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.unknown
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.view
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] schedule.day
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] schedule.hour
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] schedule.minute
+components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] schedule.zone
+components/audio-analysis/audio-analysis.component.ts x1 routerLink /settings
+component components/audio-analysis/audio-setting-help.component.ts
+components/audio-analysis/audio-setting-help.component.ts x1 (click) toggle()
+components/audio-analysis/audio-setting-help.component.ts x1 (keydown.escape) dismiss($event)
+component components/confirm-modal/confirm-modal.component.ts
+components/confirm-modal/confirm-modal.component.ts x1 (click) onBackdropClick($event)
+components/confirm-modal/confirm-modal.component.ts x1 (click) onCancel()
+components/confirm-modal/confirm-modal.component.ts x1 (click) onConfirm()
+component components/discovery-header/discovery-header.component.ts
+components/discovery-header/discovery-header.component.ts x1 (change) libraryToggle.emit(library.title)
+components/discovery-header/discovery-header.component.ts x1 (click) back.emit()
+components/discovery-header/discovery-header.component.ts x1 (click) exclusionsSelected.emit()
+components/discovery-header/discovery-header.component.ts x1 (click) mediaTypeChange.emit('movie')
+components/discovery-header/discovery-header.component.ts x1 (click) mediaTypeChange.emit('tv')
+components/discovery-header/discovery-header.component.ts x1 (click) retryImdb.emit()
+components/discovery-header/discovery-header.component.ts x1 (click) sortDirectionChange.emit(reversedSortDirection)
+components/discovery-header/discovery-header.component.ts x1 (click) viewChange.emit(option)
+components/discovery-header/discovery-header.component.ts x1 (ngModelChange) changeMinRating($event)
+components/discovery-header/discovery-header.component.ts x1 (ngModelChange) changeMinVotes($event)
+components/discovery-header/discovery-header.component.ts x1 (ngModelChange) linkProviderChange.emit($event)
+components/discovery-header/discovery-header.component.ts x1 (ngModelChange) ratingSourceChange.emit($event)
+components/discovery-header/discovery-header.component.ts x1 (ngModelChange) searchChange.emit($event)
+components/discovery-header/discovery-header.component.ts x1 (ngModelChange) showImdbRatingsChange.emit($event)
+components/discovery-header/discovery-header.component.ts x1 (ngModelChange) showTmdbRatingsChange.emit($event)
+components/discovery-header/discovery-header.component.ts x1 (ngModelChange) sortByChange.emit($event)
+components/discovery-header/discovery-header.component.ts x1 [routerLink] ['/settings/imdb']
+component components/header/header.component.ts
+components/header/header.component.ts x1 (click) menuOpen = !menuOpen
+components/header/header.component.ts x2 (click) menuOpen = false
+components/header/header.component.ts x1 (keydown.escape) dismissMenu()
+components/header/header.component.ts x1 [routerLink] link.path
+components/header/header.component.ts x1 routerLink /
+component components/logs/logs.component.ts
+components/logs/logs.component.ts x1 (change) toggleAutoRefresh()
+components/logs/logs.component.ts x1 (click) clearLogs()
+components/logs/logs.component.ts x1 (click) fetchLogs()
+components/logs/logs.component.ts x1 (ngModelChange) onFilterChange()
+components/logs/logs.component.ts x1 (ngModelChange) onSearchChange()
+components/logs/logs.component.ts x1 [(ngModel)] autoScroll
+components/logs/logs.component.ts x1 [(ngModel)] filterLevel
+components/logs/logs.component.ts x1 [(ngModel)] searchFilter
+component components/missing-tabs/missing-tabs.component.ts
+components/missing-tabs/missing-tabs.component.ts x1 [routerLink] disabled() ? null : '/recommended'
+components/missing-tabs/missing-tabs.component.ts x1 routerLink /tv-completeness
+component components/recommended/recommended.component.ts
+components/recommended/recommended.component.ts x1 (back) browseLibrary()
+components/recommended/recommended.component.ts x1 (cancelled) onFreshScanCancel()
+components/recommended/recommended.component.ts x1 (cancelled) onIgnoreCancel()
+components/recommended/recommended.component.ts x1 (cancelled) pendingGroupExclusion = null
+components/recommended/recommended.component.ts x1 (change) toggleCrossCheckLibrary(lib.title)
+components/recommended/recommended.component.ts x1 (click) browseLibrary()
+components/recommended/recommended.component.ts x1 (click) clearGenreFilter()
+components/recommended/recommended.component.ts x1 (click) clearRatingFilter()
+components/recommended/recommended.component.ts x1 (click) displayExclusions()
+components/recommended/recommended.component.ts x1 (click) exportResults('csv')
+components/recommended/recommended.component.ts x1 (click) exportResults('xlsx')
+components/recommended/recommended.component.ts x1 (click) ignoreCollection(group, $event)
+components/recommended/recommended.component.ts x1 (click) loadImdbRatings()
+components/recommended/recommended.component.ts x1 (click) loadMore()
+components/recommended/recommended.component.ts x1 (click) onPageChange(-1)
+components/recommended/recommended.component.ts x1 (click) onPageChange(1)
+components/recommended/recommended.component.ts x1 (click) recheckWithLibraries()
+components/recommended/recommended.component.ts x1 (click) runPrimaryScan()
+components/recommended/recommended.component.ts x1 (click) scanLibrary(true)
+components/recommended/recommended.component.ts x1 (click) selectItem(item)
+components/recommended/recommended.component.ts x2 (click) sendToDownloader(gap, $event)
+components/recommended/recommended.component.ts x1 (click) setResultView('cards')
+components/recommended/recommended.component.ts x1 (click) setResultView('table')
+components/recommended/recommended.component.ts x1 (click) showAdvanced = !showAdvanced
+components/recommended/recommended.component.ts x2 (click) showScanResults()
+components/recommended/recommended.component.ts x1 (click) stopScan()
+components/recommended/recommended.component.ts x2 (click) toggleGroup(group)
+components/recommended/recommended.component.ts x2 (click) toggleIgnore(gap, $event)
+components/recommended/recommended.component.ts x1 (click) toggleTableSort(group, sort)
+components/recommended/recommended.component.ts x1 (click) unignoreCollection(group, $event)
+components/recommended/recommended.component.ts x1 (confirmed) onFreshScanConfirm()
+components/recommended/recommended.component.ts x1 (confirmed) onGroupExclusionConfirm()
+components/recommended/recommended.component.ts x1 (confirmed) onIgnoreConfirm()
+components/recommended/recommended.component.ts x1 (error) coverImage.hidden = true
+components/recommended/recommended.component.ts x2 (error) onPosterError($event, gap)
+components/recommended/recommended.component.ts x1 (error) posterImage.hidden = true
+components/recommended/recommended.component.ts x1 (exclusionsSelected) displayExclusions()
+components/recommended/recommended.component.ts x1 (libraryToggle) toggleLibrarySelection($event)
+components/recommended/recommended.component.ts x1 (linkProviderChange) onLinkProviderChange()
+components/recommended/recommended.component.ts x2 (load) onPosterLoad($event)
+components/recommended/recommended.component.ts x1 (load) posterImage.hidden = false
+components/recommended/recommended.component.ts x1 (minRatingChange) onRatingFilterChange()
+components/recommended/recommended.component.ts x1 (minVoteCountChange) onRatingFilterChange()
+components/recommended/recommended.component.ts x1 (ngModelChange) applyFilter()
+components/recommended/recommended.component.ts x1 (ngModelChange) currentPage = 1; prefetchNextPage()
+components/recommended/recommended.component.ts x1 (ngModelChange) onResultFilterChange()
+components/recommended/recommended.component.ts x1 (ngModelChange) selectCustomTvList($event)
+components/recommended/recommended.component.ts x1 (pageChange) tablePage = $event; resultStart.scrollIntoView({ block: 'start' })
+components/recommended/recommended.component.ts x1 (ratingSourceChange) onRatingSourceChange()
+components/recommended/recommended.component.ts x1 (retryImdb) loadImdbRatings(true)
+components/recommended/recommended.component.ts x1 (searchChange) applyFilter()
+components/recommended/recommended.component.ts x1 (showImdbRatingsChange) onRatingPrefsChange()
+components/recommended/recommended.component.ts x1 (showTmdbRatingsChange) onRatingPrefsChange()
+components/recommended/recommended.component.ts x1 (sortByChange) setResultSort($event)
+components/recommended/recommended.component.ts x1 (sortDirectionChange) setResultSortDirection($event)
+components/recommended/recommended.component.ts x1 (viewChange) setView($event)
+components/recommended/recommended.component.ts x1 [(linkProvider)] externalLinkProvider
+components/recommended/recommended.component.ts x1 [(minRating)] minRating
+components/recommended/recommended.component.ts x1 [(minVoteCount)] minVoteCount
+components/recommended/recommended.component.ts x1 [(ngModel)] genreFilter
+components/recommended/recommended.component.ts x1 [(ngModel)] itemFilter
+components/recommended/recommended.component.ts x1 [(ngModel)] resultLibrary
+components/recommended/recommended.component.ts x1 [(ratingSource)] ratingSource
+components/recommended/recommended.component.ts x1 [(search)] searchFilter
+components/recommended/recommended.component.ts x1 [(showImdbRatings)] showImdbRatings
+components/recommended/recommended.component.ts x1 [(showTmdbRatings)] showTmdbRatings
+components/recommended/recommended.component.ts x1 [routerLink] ['/scan-history']
+components/recommended/recommended.component.ts x2 [routerLink] ['/settings']
+components/recommended/recommended.component.ts x1 [routerLink] [tvProvider === 'tmdb' ? '/settings/tmdb' : '/settings/tvdb']
+component components/result-pagination/result-pagination.component.ts
+components/result-pagination/result-pagination.component.ts x1 (change) pageChange.emit(+picker.value)
+components/result-pagination/result-pagination.component.ts x1 (click) pageChange.emit(1)
+components/result-pagination/result-pagination.component.ts x1 (click) pageChange.emit(lastPage())
+components/result-pagination/result-pagination.component.ts x1 (click) pageChange.emit(page() + 1)
+components/result-pagination/result-pagination.component.ts x1 (click) pageChange.emit(page() - 1)
+component components/scan-controls/scan-controls.component.ts
+components/scan-controls/scan-controls.component.ts x1 (change) toggleLibrary(library)
+components/scan-controls/scan-controls.component.ts x1 (click) cancelScan(scan)
+components/scan-controls/scan-controls.component.ts x1 (click) chooseLibraries(scan)
+components/scan-controls/scan-controls.component.ts x1 (click) picker = null
+components/scan-controls/scan-controls.component.ts x1 (click) startScan()
+components/scan-controls/scan-controls.component.ts x2 routerLink /recommended
+component components/scan-history/scan-history.component.ts
+components/scan-history/scan-history.component.ts x1 (click) $event.stopPropagation()
+components/scan-history/scan-history.component.ts x1 (click) exportRow(entry, 'csv')
+components/scan-history/scan-history.component.ts x1 (click) exportRow(entry, 'xlsx')
+components/scan-history/scan-history.component.ts x1 (click) openScan(entry)
+components/scan-history/scan-history.component.ts x1 (click) setFilter('all')
+components/scan-history/scan-history.component.ts x1 (click) setFilter('movie')
+components/scan-history/scan-history.component.ts x1 (click) setFilter('tv')
+components/scan-history/scan-history.component.ts x1 (pageChange) page = $event
+components/scan-history/scan-history.component.ts x1 [routerLink] ['/']
+component components/schedule-history/episode-run-summary.component.ts
+component components/schedule-history/schedule-history.component.ts
+components/schedule-history/schedule-history.component.ts x1 (blur) activePoint = null
+components/schedule-history/schedule-history.component.ts x1 (click) saveLimit()
+components/schedule-history/schedule-history.component.ts x1 (focus) activePoint = {label: item.label, run: point.run}
+components/schedule-history/schedule-history.component.ts x1 (mouseenter) activePoint = {label: item.label, run: point.run}
+components/schedule-history/schedule-history.component.ts x1 (mouseleave) activePoint = null
+components/schedule-history/schedule-history.component.ts x1 (ngModelChange) refresh()
+components/schedule-history/schedule-history.component.ts x1 (pageChange) page = $event
+components/schedule-history/schedule-history.component.ts x1 [(ngModel)] draftLimit
+components/schedule-history/schedule-history.component.ts x1 [(ngModel)] groupFilter
+component components/settings/emby-settings/emby-settings.component.ts
+components/settings/emby-settings/emby-settings.component.ts x1 (click) connect()
+components/settings/emby-settings/emby-settings.component.ts x1 (click) disconnect(); $event.stopPropagation()
+components/settings/emby-settings/emby-settings.component.ts x1 (click) refreshConnection(); $event.stopPropagation()
+components/settings/emby-settings/emby-settings.component.ts x1 (click) removeServer(); $event.stopPropagation()
+components/settings/emby-settings/emby-settings.component.ts x1 (click) save()
+components/settings/emby-settings/emby-settings.component.ts x1 (click) serverExpanded = !serverExpanded
+components/settings/emby-settings/emby-settings.component.ts x1 (click) step = 'idle'
+components/settings/emby-settings/emby-settings.component.ts x1 (click) testConnection(); $event.stopPropagation()
+components/settings/emby-settings/emby-settings.component.ts x1 (click) toggleApiKeyVisibility()
+components/settings/emby-settings/emby-settings.component.ts x1 [(ngModel)] apiKey
+components/settings/emby-settings/emby-settings.component.ts x1 [(ngModel)] serverUrl
+component components/settings/imdb-settings/imdb-settings.component.ts
+components/settings/imdb-settings/imdb-settings.component.ts x1 (click) refresh()
+components/settings/imdb-settings/imdb-settings.component.ts x1 (click) save()
+components/settings/imdb-settings/imdb-settings.component.ts x1 [(ngModel)] status.datasetUrl
+components/settings/imdb-settings/imdb-settings.component.ts x1 routerLink /settings/tmdb
+components/settings/imdb-settings/imdb-settings.component.ts x1 routerLink /settings/user-preferences
+component components/settings/jellyfin-settings/jellyfin-settings.component.ts
+components/settings/jellyfin-settings/jellyfin-settings.component.ts x1 (click) connect()
+components/settings/jellyfin-settings/jellyfin-settings.component.ts x1 (click) disconnect(); $event.stopPropagation()
+components/settings/jellyfin-settings/jellyfin-settings.component.ts x1 (click) refreshConnection(); $event.stopPropagation()
+components/settings/jellyfin-settings/jellyfin-settings.component.ts x1 (click) removeServer(); $event.stopPropagation()
+components/settings/jellyfin-settings/jellyfin-settings.component.ts x1 (click) save()
+components/settings/jellyfin-settings/jellyfin-settings.component.ts x1 (click) serverExpanded = !serverExpanded
+components/settings/jellyfin-settings/jellyfin-settings.component.ts x1 (click) step = 'idle'
+components/settings/jellyfin-settings/jellyfin-settings.component.ts x1 (click) testConnection(); $event.stopPropagation()
+components/settings/jellyfin-settings/jellyfin-settings.component.ts x1 (click) toggleApiKeyVisibility()
+components/settings/jellyfin-settings/jellyfin-settings.component.ts x1 [(ngModel)] apiKey
+components/settings/jellyfin-settings/jellyfin-settings.component.ts x1 [(ngModel)] serverUrl
+component components/settings/notification-settings/notification-settings.component.ts
+components/settings/notification-settings/notification-settings.component.ts x1 (click) saveDiscord()
+components/settings/notification-settings/notification-settings.component.ts x1 (click) saveEmail()
+components/settings/notification-settings/notification-settings.component.ts x1 (click) saveTelegram()
+components/settings/notification-settings/notification-settings.component.ts x1 (click) testService('discord')
+components/settings/notification-settings/notification-settings.component.ts x1 (click) testService('email')
+components/settings/notification-settings/notification-settings.component.ts x1 (click) testService('telegram')
+components/settings/notification-settings/notification-settings.component.ts x1 [(ngModel)] discordEnabled
+components/settings/notification-settings/notification-settings.component.ts x1 [(ngModel)] discordWebhookUrl
+components/settings/notification-settings/notification-settings.component.ts x1 [(ngModel)] emailEnabled
+components/settings/notification-settings/notification-settings.component.ts x1 [(ngModel)] emailFrom
+components/settings/notification-settings/notification-settings.component.ts x1 [(ngModel)] emailPassword
+components/settings/notification-settings/notification-settings.component.ts x1 [(ngModel)] emailSmtpHost
+components/settings/notification-settings/notification-settings.component.ts x1 [(ngModel)] emailSmtpPort
+components/settings/notification-settings/notification-settings.component.ts x1 [(ngModel)] emailSmtpSecurity
+components/settings/notification-settings/notification-settings.component.ts x1 [(ngModel)] emailTo
+components/settings/notification-settings/notification-settings.component.ts x1 [(ngModel)] emailUsername
+components/settings/notification-settings/notification-settings.component.ts x1 [(ngModel)] telegramBotToken
+components/settings/notification-settings/notification-settings.component.ts x1 [(ngModel)] telegramChatId
+components/settings/notification-settings/notification-settings.component.ts x1 [(ngModel)] telegramEnabled
+component components/settings/plex-settings/plex-settings.component.ts
+components/settings/plex-settings/plex-settings.component.ts x4 (click) cancelSetup()
+components/settings/plex-settings/plex-settings.component.ts x1 (click) connectManual()
+components/settings/plex-settings/plex-settings.component.ts x1 (click) connectPlex()
+components/settings/plex-settings/plex-settings.component.ts x1 (click) connectToServer()
+components/settings/plex-settings/plex-settings.component.ts x1 (click) connectionMode = 'manual'
+components/settings/plex-settings/plex-settings.component.ts x1 (click) connectionMode = 'oauth'; connectPlex()
+components/settings/plex-settings/plex-settings.component.ts x1 (click) disconnect(); $event.stopPropagation()
+components/settings/plex-settings/plex-settings.component.ts x1 (click) onConnectionChange(); step = 'idle'
+components/settings/plex-settings/plex-settings.component.ts x1 (click) refreshConnection(); $event.stopPropagation()
+components/settings/plex-settings/plex-settings.component.ts x1 (click) refreshLibraries(); $event.stopPropagation()
+components/settings/plex-settings/plex-settings.component.ts x1 (click) removeServer(); $event.stopPropagation()
+components/settings/plex-settings/plex-settings.component.ts x1 (click) saveManual()
+components/settings/plex-settings/plex-settings.component.ts x1 (click) serverExpanded = !serverExpanded
+components/settings/plex-settings/plex-settings.component.ts x1 (click) setAsActive()
+components/settings/plex-settings/plex-settings.component.ts x1 (click) testConnection(); $event.stopPropagation()
+components/settings/plex-settings/plex-settings.component.ts x1 (click) togglePlexTokenVisibility()
+components/settings/plex-settings/plex-settings.component.ts x1 (ngModelChange) onConnectionChange()
+components/settings/plex-settings/plex-settings.component.ts x1 (ngModelChange) onServerSelect()
+components/settings/plex-settings/plex-settings.component.ts x1 [(ngModel)] manualServerUrl
+components/settings/plex-settings/plex-settings.component.ts x1 [(ngModel)] manualToken
+components/settings/plex-settings/plex-settings.component.ts x1 [(ngModel)] selectedConnectionUrl
+components/settings/plex-settings/plex-settings.component.ts x1 [(ngModel)] selectedServer
+component components/settings/radarr-settings/radarr-settings.component.ts
+components/settings/radarr-settings/radarr-settings.component.ts x1 (click) clearConfig()
+components/settings/radarr-settings/radarr-settings.component.ts x2 (click) loadMeta()
+components/settings/radarr-settings/radarr-settings.component.ts x2 (click) saveConfig()
+components/settings/radarr-settings/radarr-settings.component.ts x1 (click) testConnection()
+components/settings/radarr-settings/radarr-settings.component.ts x1 (click) toggleShowKey()
+components/settings/radarr-settings/radarr-settings.component.ts x1 (ngModelChange) setMappedRoot(library, $event)
+components/settings/radarr-settings/radarr-settings.component.ts x1 [(ngModel)] config.api_key
+components/settings/radarr-settings/radarr-settings.component.ts x1 [(ngModel)] config.auto_route_by_decade
+components/settings/radarr-settings/radarr-settings.component.ts x1 [(ngModel)] config.minimum_availability
+components/settings/radarr-settings/radarr-settings.component.ts x1 [(ngModel)] config.monitored
+components/settings/radarr-settings/radarr-settings.component.ts x1 [(ngModel)] config.quality_profile_id
+components/settings/radarr-settings/radarr-settings.component.ts x1 [(ngModel)] config.root_folder_path
+components/settings/radarr-settings/radarr-settings.component.ts x1 [(ngModel)] config.search_on_add
+components/settings/radarr-settings/radarr-settings.component.ts x1 [(ngModel)] config.tags
+components/settings/radarr-settings/radarr-settings.component.ts x1 [(ngModel)] config.url
+component components/settings/schedule-settings/schedule-settings.component.ts
+components/settings/schedule-settings/schedule-settings.component.ts x1 (change) toggleLibrary(type, lib.title)
+components/settings/schedule-settings/schedule-settings.component.ts x1 (click) activeTab = 'history'
+components/settings/schedule-settings/schedule-settings.component.ts x1 (click) activeTab = 'schedules'
+components/settings/schedule-settings/schedule-settings.component.ts x1 (click) disable(type)
+components/settings/schedule-settings/schedule-settings.component.ts x1 (click) save(type)
+components/settings/schedule-settings/schedule-settings.component.ts x1 (keydown) onTabKeydown($event)
+components/settings/schedule-settings/schedule-settings.component.ts x1 (retentionChange) saveHistoryLimit($event)
+components/settings/schedule-settings/schedule-settings.component.ts x1 [(ngModel)] form.dayOfWeek
+components/settings/schedule-settings/schedule-settings.component.ts x1 [(ngModel)] form.preset
+components/settings/schedule-settings/schedule-settings.component.ts x1 [(ngModel)] form.time
+components/settings/schedule-settings/schedule-settings.component.ts x1 routerLink /settings/notifications
+components/settings/schedule-settings/schedule-settings.component.ts x1 routerLink /settings/tmdb
+components/settings/schedule-settings/schedule-settings.component.ts x1 routerLink /settings/tvdb
+component components/settings/settings.component.ts
+components/settings/settings.component.ts x1 (ngModelChange) selectSection($event)
+components/settings/settings.component.ts x1 [routerLink] [section.path]
+component components/settings/sonarr-settings/sonarr-settings.component.ts
+components/settings/sonarr-settings/sonarr-settings.component.ts x1 (click) clearConfig()
+components/settings/sonarr-settings/sonarr-settings.component.ts x2 (click) loadMeta()
+components/settings/sonarr-settings/sonarr-settings.component.ts x2 (click) saveConfig()
+components/settings/sonarr-settings/sonarr-settings.component.ts x1 (click) testConnection()
+components/settings/sonarr-settings/sonarr-settings.component.ts x1 (click) toggleShowKey()
+components/settings/sonarr-settings/sonarr-settings.component.ts x1 (ngModelChange) setMappedRoot(library, $event)
+components/settings/sonarr-settings/sonarr-settings.component.ts x1 [(ngModel)] config.api_key
+components/settings/sonarr-settings/sonarr-settings.component.ts x1 [(ngModel)] config.monitored
+components/settings/sonarr-settings/sonarr-settings.component.ts x1 [(ngModel)] config.quality_profile_id
+components/settings/sonarr-settings/sonarr-settings.component.ts x1 [(ngModel)] config.root_folder_path
+components/settings/sonarr-settings/sonarr-settings.component.ts x1 [(ngModel)] config.search_on_add
+components/settings/sonarr-settings/sonarr-settings.component.ts x1 [(ngModel)] config.season_folder
+components/settings/sonarr-settings/sonarr-settings.component.ts x1 [(ngModel)] config.tags
+components/settings/sonarr-settings/sonarr-settings.component.ts x1 [(ngModel)] config.url
+component components/settings/tmdb-settings/tmdb-settings.component.ts
+components/settings/tmdb-settings/tmdb-settings.component.ts x1 (click) clearTmdbKey()
+components/settings/tmdb-settings/tmdb-settings.component.ts x1 (click) saveTmdbKey()
+components/settings/tmdb-settings/tmdb-settings.component.ts x1 (click) showKey = !showKey
+components/settings/tmdb-settings/tmdb-settings.component.ts x1 (click) testTmdbKey()
+component components/settings/tvdb-settings/tvdb-settings.component.ts
+components/settings/tvdb-settings/tvdb-settings.component.ts x1 (click) clearConfig()
+components/settings/tvdb-settings/tvdb-settings.component.ts x1 (click) saveConfig()
+components/settings/tvdb-settings/tvdb-settings.component.ts x1 (click) testConnection()
+components/settings/tvdb-settings/tvdb-settings.component.ts x1 (click) toggleShowKey()
+components/settings/tvdb-settings/tvdb-settings.component.ts x1 (click) toggleShowPin()
+components/settings/tvdb-settings/tvdb-settings.component.ts x1 [(ngModel)] config.api_key
+components/settings/tvdb-settings/tvdb-settings.component.ts x1 [(ngModel)] config.pin
+component components/settings/update-settings/update-settings.component.ts
+components/settings/update-settings/update-settings.component.ts x1 (cancelled) confirmVisible = false
+components/settings/update-settings/update-settings.component.ts x1 (click) checkDevelop()
+components/settings/update-settings/update-settings.component.ts x1 (click) confirmVisible = true
+components/settings/update-settings/update-settings.component.ts x1 (confirmed) apply()
+components/settings/update-settings/update-settings.component.ts x1 (ngModelChange) checkDevelop()
+components/settings/update-settings/update-settings.component.ts x1 [(ngModel)] choice.channel
+components/settings/update-settings/update-settings.component.ts x1 [(ngModel)] choice.version
+component components/settings/user-preferences-settings/user-preferences-settings.component.ts
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 (click) save()
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 (click) toggleSection('browsing')
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 (click) toggleSection('filters')
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 (click) toggleSection('performance')
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 (keydown.enter) toggleSection('browsing')
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 (keydown.enter) toggleSection('filters')
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 (keydown.enter) toggleSection('performance')
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.defaultLibrary
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.externalLinkProvider
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.hideFutureReleasesByDefault
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.hideOwnedByDefault
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.imageCacheEnabled
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.language
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.mediaServerTimeout
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.minRating
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.minVoteCount
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.moviesPerPage
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.posterPrefetch
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.qualityFilterEnabled
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.showImdbRatings
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.showTmdbRatings
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.tvMetadataProvider
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 routerLink /settings/imdb
+component components/similar/similar.component.ts
+components/similar/similar.component.ts x1 (back) clearResults()
+components/similar/similar.component.ts x1 (click) onPageChange(-1)
+components/similar/similar.component.ts x1 (click) onPageChange(1)
+components/similar/similar.component.ts x1 (click) selectMovie(movie)
+components/similar/similar.component.ts x1 (click) sendToRadarr(movie, $event)
+components/similar/similar.component.ts x1 (click) sendToSonarr(movie, $event)
+components/similar/similar.component.ts x1 (error) movie.posterUrl = ''
+components/similar/similar.component.ts x1 (error) movie.posterUrl = null
+components/similar/similar.component.ts x1 (libraryToggle) toggleLibrarySelection($event)
+components/similar/similar.component.ts x1 (linkProviderChange) externalLinkProvider = $event; onLinkProviderChange()
+components/similar/similar.component.ts x1 (mediaTypeChange) setMediaType($event)
+components/similar/similar.component.ts x1 (minRatingChange) applyFilter()
+components/similar/similar.component.ts x1 (minVoteCountChange) applyFilter()
+components/similar/similar.component.ts x1 (ngModelChange) currentPage = 1
+components/similar/similar.component.ts x1 (ratingSourceChange) ratingSource = $event; onRatingSourceChange()
+components/similar/similar.component.ts x1 (retryImdb) loadImdbRatings(true)
+components/similar/similar.component.ts x1 (searchChange) applyFilter()
+components/similar/similar.component.ts x1 (showImdbRatingsChange) onRatingPrefsChange()
+components/similar/similar.component.ts x1 (showTmdbRatingsChange) onRatingPrefsChange()
+components/similar/similar.component.ts x1 (sortByChange) applyFilter()
+components/similar/similar.component.ts x1 (sortDirectionChange) applyFilter()
+components/similar/similar.component.ts x1 (viewChange) setView($event)
+components/similar/similar.component.ts x1 [(minRating)] minRating
+components/similar/similar.component.ts x1 [(minVoteCount)] minVoteCount
+components/similar/similar.component.ts x1 [(ngModel)] movieFilter
+components/similar/similar.component.ts x1 [(search)] resultFilter
+components/similar/similar.component.ts x1 [(showImdbRatings)] showImdbRatings
+components/similar/similar.component.ts x1 [(showTmdbRatings)] showTmdbRatings
+components/similar/similar.component.ts x1 [(sortBy)] sortBy
+components/similar/similar.component.ts x1 [(sortDirection)] sortDirection
+components/similar/similar.component.ts x1 [routerLink] ['/settings']
+component components/tv-completeness/tv-completeness.component.ts
+components/tv-completeness/tv-completeness.component.ts x1 (change) setIncludeSpecials(specialsFilter.checked)
+components/tv-completeness/tv-completeness.component.ts x1 (click) $event.stopPropagation()
+components/tv-completeness/tv-completeness.component.ts x1 (click) $event.stopPropagation(); exclude(show, season.number)
+components/tv-completeness/tv-completeness.component.ts x1 (click) $event.stopPropagation(); restore(show, season.number)
+components/tv-completeness/tv-completeness.component.ts x1 (click) displayExclusions(false)
+components/tv-completeness/tv-completeness.component.ts x1 (click) displayExclusions(true)
+components/tv-completeness/tv-completeness.component.ts x1 (click) episodeView = view
+components/tv-completeness/tv-completeness.component.ts x1 (click) exclude(show)
+components/tv-completeness/tv-completeness.component.ts x1 (click) exclude(show, season.number, episode.number)
+components/tv-completeness/tv-completeness.component.ts x1 (click) refresh()
+components/tv-completeness/tv-completeness.component.ts x1 (click) restore(show)
+components/tv-completeness/tv-completeness.component.ts x1 (click) restore(show, season.number, episode.number)
+components/tv-completeness/tv-completeness.component.ts x1 (click) row.episodes.length && toggleSeason(season.number)
+components/tv-completeness/tv-completeness.component.ts x1 (click) scan()
+components/tv-completeness/tv-completeness.component.ts x1 (click) toggleShow(key)
+components/tv-completeness/tv-completeness.component.ts x1 (libraryToggle) toggleLibrary($event)
+components/tv-completeness/tv-completeness.component.ts x2 (ngModelChange) page = 1
+components/tv-completeness/tv-completeness.component.ts x1 (pageChange) goToPage($event, resultsTop)
+components/tv-completeness/tv-completeness.component.ts x1 [(ngModel)] library
+components/tv-completeness/tv-completeness.component.ts x1 [(ngModel)] query
+components/tv-completeness/tv-completeness.component.ts x1 routerLink /settings
+components/tv-completeness/tv-completeness.component.ts x1 routerLink /settings/schedule
+component index/index.component.ts
+index/index.component.ts x1 (click) checkConnections()
+index/index.component.ts x1 (click) loadScanHistory()
+index/index.component.ts x1 (click) loadSchedules()
+index/index.component.ts x1 (scanFinished) refreshScanSummaries()
+index/index.component.ts x2 [routerLink] connection.settings
+index/index.component.ts x1 routerLink /scan-history
+index/index.component.ts x1 routerLink /settings/schedule

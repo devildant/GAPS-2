@@ -1,0 +1,949 @@
+{
+  "GET /api/about": [
+    200,
+    "application/json",
+    [
+      "branch",
+      "buildSource",
+      "channel",
+      "commit",
+      "installType",
+      "version"
+    ]
+  ],
+  "GET /api/actors/<int:person_id>/gaps": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/actors/popular": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/actors/search": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/audio-analysis": [
+    400,
+    "application/json",
+    [
+      "error",
+      "errorKey"
+    ]
+  ],
+  "POST /api/audio-analysis": [
+    400,
+    "application/json",
+    [
+      "error",
+      "errorKey"
+    ]
+  ],
+  "DELETE /api/audio-analysis/<profile_id>": [
+    400,
+    "application/json",
+    [
+      "error",
+      "errorKey"
+    ]
+  ],
+  "GET /api/audio-analysis/<profile_id>": [
+    400,
+    "application/json",
+    [
+      "error",
+      "errorKey"
+    ]
+  ],
+  "PUT /api/audio-analysis/<profile_id>": [
+    400,
+    "application/json",
+    [
+      "error",
+      "errorKey"
+    ]
+  ],
+  "PUT /api/audio-analysis/<profile_id>/exclusions": [
+    400,
+    "application/json",
+    [
+      "error",
+      "errorKey"
+    ]
+  ],
+  "DELETE /api/audio-analysis/<profile_id>/scan": [
+    400,
+    "application/json",
+    [
+      "error",
+      "errorKey"
+    ]
+  ],
+  "POST /api/audio-analysis/<profile_id>/scan": [
+    400,
+    "application/json",
+    [
+      "error",
+      "errorKey"
+    ]
+  ],
+  "GET /api/audio-analysis/languages": [
+    400,
+    "application/json",
+    [
+      "error",
+      "errorKey"
+    ]
+  ],
+  "POST /api/audio-analysis/recover": [
+    400,
+    "application/json",
+    [
+      "error",
+      "errorKey"
+    ]
+  ],
+  "GET /api/emby/active-server": [
+    200,
+    "application/json",
+    [
+      "server"
+    ]
+  ],
+  "DELETE /api/emby/active-server": [
+    200,
+    "application/json",
+    [
+      "result"
+    ]
+  ],
+  "POST /api/emby/connect": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "POST /api/emby/refresh": [
+    200,
+    "application/json",
+    [
+      "connected",
+      "error"
+    ]
+  ],
+  "POST /api/emby/save": [
+    200,
+    "application/json",
+    [
+      "result"
+    ]
+  ],
+  "POST /api/emby/test": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "POST /api/emby/test-active": [
+    200,
+    "application/json",
+    [
+      "connected",
+      "error"
+    ]
+  ],
+  "GET /api/imdb/config": [
+    200,
+    "application/json",
+    [
+      "datasetUrl"
+    ]
+  ],
+  "POST /api/imdb/config": [
+    200,
+    "application/json",
+    [
+      "datasetUrl"
+    ]
+  ],
+  "POST /api/imdb/ratings": [
+    200,
+    "application/json",
+    [
+      "ratings"
+    ]
+  ],
+  "POST /api/imdb/refresh": [
+    200,
+    "application/json",
+    [
+      "building",
+      "datasetUrl",
+      "error",
+      "ready",
+      "started",
+      "titleCount",
+      "updatedAt"
+    ]
+  ],
+  "GET /api/imdb/status": [
+    200,
+    "application/json",
+    [
+      "building",
+      "datasetUrl",
+      "error",
+      "ready",
+      "titleCount",
+      "updatedAt"
+    ]
+  ],
+  "GET /api/jellyfin/active-server": [
+    200,
+    "application/json",
+    [
+      "server"
+    ]
+  ],
+  "DELETE /api/jellyfin/active-server": [
+    200,
+    "application/json",
+    [
+      "result"
+    ]
+  ],
+  "POST /api/jellyfin/connect": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "POST /api/jellyfin/refresh": [
+    200,
+    "application/json",
+    [
+      "connected",
+      "error"
+    ]
+  ],
+  "POST /api/jellyfin/save": [
+    200,
+    "application/json",
+    [
+      "result"
+    ]
+  ],
+  "POST /api/jellyfin/test": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "POST /api/jellyfin/test-active": [
+    200,
+    "application/json",
+    [
+      "connected",
+      "error"
+    ]
+  ],
+  "GET /api/libraries/image-proxy": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/libraries/movies": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/libraries/shows": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/logs": [
+    200,
+    "application/json",
+    [
+      "entries"
+    ]
+  ],
+  "DELETE /api/logs": [
+    200,
+    "application/json",
+    [
+      "result"
+    ]
+  ],
+  "GET /api/notifications": [
+    200,
+    "application/json",
+    [
+      "discord",
+      "email",
+      "telegram"
+    ]
+  ],
+  "POST /api/notifications/<service>": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "POST /api/notifications/<service>/test": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/plex/active-server": [
+    200,
+    "application/json",
+    [
+      "server"
+    ]
+  ],
+  "DELETE /api/plex/active-server": [
+    200,
+    "application/json",
+    [
+      "result"
+    ]
+  ],
+  "POST /api/plex/authenticate": [
+    200,
+    "application/json",
+    [
+      "oauth_url"
+    ]
+  ],
+  "GET /api/plex/check-login": [
+    200,
+    "application/json",
+    [
+      "authenticated"
+    ]
+  ],
+  "POST /api/plex/connect-manual": [
+    400,
+    "application/json",
+    [
+      "connected",
+      "error"
+    ]
+  ],
+  "POST /api/plex/fetch-servers": [
+    200,
+    "application/json",
+    [
+      "message",
+      "servers"
+    ]
+  ],
+  "GET /api/plex/libraries/<path:server_name>": [
+    404,
+    "application/json",
+    [
+      "connections",
+      "error"
+    ]
+  ],
+  "POST /api/plex/refresh": [
+    200,
+    "application/json",
+    [
+      "connected",
+      "error"
+    ]
+  ],
+  "POST /api/plex/save-data": [
+    400,
+    "application/json",
+    [
+      "error",
+      "result"
+    ]
+  ],
+  "POST /api/plex/test-active": [
+    200,
+    "application/json",
+    [
+      "connected",
+      "error"
+    ]
+  ],
+  "GET /api/preferences": [
+    200,
+    "application/json",
+    [
+      "actorTvLinkProvider",
+      "defaultLibrary",
+      "externalLinkProvider",
+      "hideFutureReleasesByDefault",
+      "hideOwnedByDefault",
+      "imageCacheEnabled",
+      "language",
+      "mediaServerTimeout",
+      "minRating",
+      "minVoteCount",
+      "missingFilters",
+      "moviesPerPage",
+      "posterPrefetch",
+      "qualityFilterEnabled",
+      "ratingSource",
+      "showImdbRatings",
+      "showTmdbRatings",
+      "tvMetadataProvider"
+    ]
+  ],
+  "POST /api/preferences": [
+    200,
+    "application/json",
+    [
+      "actorTvLinkProvider",
+      "defaultLibrary",
+      "externalLinkProvider",
+      "hideFutureReleasesByDefault",
+      "hideOwnedByDefault",
+      "imageCacheEnabled",
+      "language",
+      "mediaServerTimeout",
+      "minRating",
+      "minVoteCount",
+      "missingFilters",
+      "moviesPerPage",
+      "posterPrefetch",
+      "qualityFilterEnabled",
+      "ratingSource",
+      "showImdbRatings",
+      "showTmdbRatings",
+      "tvMetadataProvider"
+    ]
+  ],
+  "POST /api/radarr/add": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/radarr/config": [
+    200,
+    "application/json",
+    [
+      "api_key",
+      "auto_route_by_decade",
+      "enabled",
+      "library_root_folders",
+      "minimum_availability",
+      "monitored",
+      "quality_profile_id",
+      "root_folder_path",
+      "search_on_add",
+      "tags",
+      "url"
+    ]
+  ],
+  "POST /api/radarr/config": [
+    200,
+    "application/json",
+    [
+      "api_key",
+      "auto_route_by_decade",
+      "enabled",
+      "library_root_folders",
+      "minimum_availability",
+      "monitored",
+      "quality_profile_id",
+      "root_folder_path",
+      "search_on_add",
+      "tags",
+      "url"
+    ]
+  ],
+  "DELETE /api/radarr/config": [
+    200,
+    "application/json",
+    [
+      "message"
+    ]
+  ],
+  "GET /api/radarr/libraries": [
+    200,
+    "application/json",
+    "list"
+  ],
+  "GET /api/radarr/movies": [
+    200,
+    "application/json",
+    [
+      "tmdb_ids"
+    ]
+  ],
+  "GET /api/radarr/profiles": [
+    200,
+    "application/json",
+    "list"
+  ],
+  "GET /api/radarr/root-folders": [
+    200,
+    "application/json",
+    "list"
+  ],
+  "GET /api/radarr/tags": [
+    200,
+    "application/json",
+    "list"
+  ],
+  "POST /api/radarr/test": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/recommendations/ignored": [
+    200,
+    "application/json",
+    [
+      "ignored"
+    ]
+  ],
+  "POST /api/recommendations/ignored": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "DELETE /api/recommendations/ignored": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/recommendations/movie": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "POST /api/recommendations/scan": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "POST /api/recommendations/scan/cancel": [
+    200,
+    "application/json",
+    [
+      "cancelled"
+    ]
+  ],
+  "GET /api/recommendations/scan/progress": [
+    200,
+    "application/json",
+    [
+      "collections_found",
+      "completed_at",
+      "current_movie",
+      "error",
+      "gaps",
+      "libraries",
+      "processed",
+      "rating_filter_complete",
+      "scan_warning",
+      "status",
+      "total",
+      "total_owned"
+    ]
+  ],
+  "GET /api/recommendations/similar": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/recommendations/similar/tv": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/scan-history": [
+    200,
+    "application/json",
+    [
+      "history",
+      "lastMovie",
+      "lastTv"
+    ]
+  ],
+  "GET /api/scan-history/<entry_id>": [
+    404,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/scan-history/<entry_id>/gaps": [
+    404,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/schedule": [
+    200,
+    "application/json",
+    [
+      "days",
+      "description",
+      "enabled",
+      "episodes",
+      "historyLimit",
+      "last_run",
+      "movie",
+      "next_run",
+      "preset",
+      "presets",
+      "run_history",
+      "source",
+      "tv"
+    ]
+  ],
+  "POST /api/schedule": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "DELETE /api/schedule": [
+    200,
+    "application/json",
+    [
+      "days",
+      "description",
+      "enabled",
+      "episodes",
+      "historyLimit",
+      "last_run",
+      "movie",
+      "next_run",
+      "preset",
+      "presets",
+      "run_history",
+      "source",
+      "tv"
+    ]
+  ],
+  "PUT /api/schedule/history": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "POST /api/sonarr/add": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/sonarr/config": [
+    200,
+    "application/json",
+    [
+      "api_key",
+      "enabled",
+      "library_root_folders",
+      "monitored",
+      "quality_profile_id",
+      "root_folder_path",
+      "search_on_add",
+      "season_folder",
+      "tags",
+      "url"
+    ]
+  ],
+  "POST /api/sonarr/config": [
+    200,
+    "application/json",
+    [
+      "api_key",
+      "enabled",
+      "library_root_folders",
+      "monitored",
+      "quality_profile_id",
+      "root_folder_path",
+      "search_on_add",
+      "season_folder",
+      "tags",
+      "url"
+    ]
+  ],
+  "DELETE /api/sonarr/config": [
+    200,
+    "application/json",
+    [
+      "message"
+    ]
+  ],
+  "GET /api/sonarr/libraries": [
+    200,
+    "application/json",
+    "list"
+  ],
+  "GET /api/sonarr/profiles": [
+    200,
+    "application/json",
+    "list"
+  ],
+  "GET /api/sonarr/root-folders": [
+    200,
+    "application/json",
+    "list"
+  ],
+  "GET /api/sonarr/series": [
+    200,
+    "application/json",
+    [
+      "tmdb_ids",
+      "tvdb_ids"
+    ]
+  ],
+  "GET /api/sonarr/tags": [
+    200,
+    "application/json",
+    "list"
+  ],
+  "POST /api/sonarr/test": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/tmdb/genres": [
+    200,
+    "application/json",
+    [
+      "genres"
+    ]
+  ],
+  "GET /api/tmdb/movie/<int:tmdb_id>/imdb": [
+    302,
+    "text/html",
+    "NoneType"
+  ],
+  "POST /api/tmdb/save-key": [
+    400,
+    "application/json",
+    [
+      "message"
+    ]
+  ],
+  "DELETE /api/tmdb/save-key": [
+    204,
+    "text/html",
+    "NoneType"
+  ],
+  "GET /api/tmdb/status": [
+    200,
+    "application/json",
+    [
+      "hasKey"
+    ]
+  ],
+  "POST /api/tmdb/test-key": [
+    400,
+    "application/json",
+    [
+      "message"
+    ]
+  ],
+  "GET /api/tmdb/tv/<int:tmdb_id>/imdb": [
+    302,
+    "text/html",
+    "NoneType"
+  ],
+  "GET /api/tv-completeness": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "PUT /api/tv-completeness/exclusions": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "POST /api/tv-completeness/scan": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/tvdb/config": [
+    200,
+    "application/json",
+    [
+      "api_key",
+      "enabled",
+      "language",
+      "pin",
+      "provider",
+      "selected_enabled",
+      "tmdb_enabled",
+      "tvdb_enabled"
+    ]
+  ],
+  "POST /api/tvdb/config": [
+    200,
+    "application/json",
+    [
+      "api_key",
+      "enabled",
+      "language",
+      "pin"
+    ]
+  ],
+  "DELETE /api/tvdb/config": [
+    200,
+    "application/json",
+    [
+      "message"
+    ]
+  ],
+  "GET /api/tvdb/ignored": [
+    200,
+    "application/json",
+    [
+      "ignored"
+    ]
+  ],
+  "POST /api/tvdb/ignored": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "DELETE /api/tvdb/ignored": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "POST /api/tvdb/scan": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "POST /api/tvdb/scan/cancel": [
+    200,
+    "application/json",
+    [
+      "cancelled"
+    ]
+  ],
+  "GET /api/tvdb/scan/progress": [
+    200,
+    "application/json",
+    [
+      "completed_at",
+      "current_show",
+      "error",
+      "franchises_found",
+      "gaps",
+      "libraries",
+      "phase",
+      "processed",
+      "scan_warning",
+      "status",
+      "total",
+      "total_owned"
+    ]
+  ],
+  "GET /api/tvdb/show": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "POST /api/tvdb/test": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/updates": [
+    200,
+    "application/json",
+    [
+      "build",
+      "updater"
+    ]
+  ],
+  "POST /api/updates/apply": [
+    400,
+    "application/json",
+    [
+      "error"
+    ]
+  ],
+  "GET /api/updates/develop": [
+    200,
+    "application/json",
+    [
+      "checkedAt",
+      "commit"
+    ]
+  ],
+  "GET /api/updates/releases": [
+    200,
+    "application/json",
+    [
+      "versions"
+    ]
+  ]
+}

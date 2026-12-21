@@ -1,0 +1,17 @@
+name: gaps2-lab
+services:
+  lab:
+    build:
+      context: ..
+      dockerfile: gaps-lab/Dockerfile
+    network_mode: none
+    user: "1000:1000"
+    read_only: true
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 768
+    shm_size: 512m
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=2147483648,mode=1777
+    restart: "no"

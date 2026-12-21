@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>GAPS-2 · Recette visuelle</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#192838;font:15px/1.5 system-ui,sans-serif}
+header{background:#102839;color:white;padding:28px 5%}h1{font-size:clamp(24px,3vw,34px);line-height:1.2;margin:8px 0}
+header b{font-size:12px;color:#75e3d1;letter-spacing:2px}main{width:90%;margin:24px auto}p{margin:6px 0}
+section{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0;align-items:end}select,button,label.file{color:#152f46;background:white;border:1px solid #acbfcb;padding:10px 12px;border-radius:6px;font:inherit;max-width:100%;cursor:pointer}
+label{display:grid;max-width:100%;gap:5px;font-weight:600}button:hover,label.file:hover{background:#d9ebe9}
+figure{margin:0;min-width:0}img{display:block;max-width:100%;height:auto;border-radius:6px;margin:8px auto 0}
+#pair{display:flex;align-items:flex-start;justify-content:center;gap:18px}figcaption{text-align:center;font-weight:600}
+#notes{border-left:4px solid #ba6206;padding:8px 16px;background:#fff2da;border-radius:4px;margin:18px 0}
+#info{font-variant-numeric:tabular-nums}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:770px){#pair{flex-direction:column;align-items:center}section{gap:7px}button{padding:9px}}
+</style></head>
+<body><header><b>GAPS-2 &nbsp; / &nbsp; LABORATOIRE</b><h1>Recette visuelle</h1>
+<p id="info"></p></header><main><div id="notes"></div><details><summary>Comprendre les écarts</summary><ul id="legend"></ul></details>
+<section><label>Écran et largeur<select id="choose"></select></label>
+<button id="prev" aria-label="Capture précédente">←</button><button id="next" aria-label="Capture suivante">→</button>
+<label class="file">Comparer avec un ancien rapport<input hidden id="old" type="file" accept=".html"></label></section>
+<p id="diff" aria-live="polite"></p>
+<div id="pair"><figure id="left" hidden><figcaption>Avant</figcaption><img id="a" alt="Capture précédente"></figure>
+<figure><figcaption id="caption"></figcaption><img id="b" alt="Capture actuelle"></figure></div>
+<p>Les images représentent la zone visible du navigateur. Les captures JPEG servent à la revue visuelle. Un rendu différent peut aussi provenir des polices ou du navigateur. Les données restent locales.</p>
+<details><summary>Détails des parcours en échec</summary><pre id="err"></pre></details>
+<script type="application/json" id="payload">__LAB_JSON__</script>
+<script>
+const el=id=>document.getElementById(id);
+const data=JSON.parse(el('payload').textContent),pick=el('choose');
+let previous=null;
+const keys=Object.keys(data.images);
+el('info').textContent=keys.length+' captures · '+data.tests+' parcours Chromium · données simulées';
+el('notes').textContent='Échecs techniques : '+data.errors.length+' · Écarts observés : '+(data.issues.join(', ')||'aucun');
+el('err').textContent=data.errors.join('\n')||'Aucune exception technique.';
+const legends={'170':'Plusieurs en-têtes sont affichés dans une même page de résultats.','170-tri':'Le clic sur Année ne réordonne pas la liste de groupes alternés. Le sélecteur global est contrôlé séparément.','172':'La vue Exclusions présente des titres hors de la bibliothèque sélectionnée.','174':'Le tableau de bord masque un avertissement de scan partiel.','historique-fr':'Le libellé TV episodes reste en anglais dans la vue française.', 'historique-mobile':'La colonne Résultat nécessite un défilement interne du tableau. Voir les captures Historique planifié FR.'};
+for (const item of data.issues){const li=document.createElement('li');li.textContent=item+' · '+(legends[item]||'Voir le journal des tests.');el('legend').append(li)}
+keys.forEach(k=>pick.add(new Option(k,k)));
+function show(){
+  const k=pick.value, old=previous?.[k];
+  if(!k)return;
+  el('caption').textContent=k;el('b').src='data:image/jpeg;base64,'+data.images[k];
+  el('left').hidden=!old;
+  if(old)el('a').src='data:image/jpeg;base64,'+old;
+  el('diff').textContent=!previous?'':!old?'Capture absente du rapport précédent.':old===data.images[k]?'Images identiques.':'Images différentes. Vérifier la modification.';
+}
+for(const [id,d] of [['prev',-1],['next',1]])el(id).onclick=()=>{pick.selectedIndex=(pick.selectedIndex+d+keys.length)%keys.length;show()};
+pick.onchange=show;
+el('old').onchange=async e=>{
+ try{
+  const text=await e.target.files[0].text();
+  const match=text.match(/<script type="application\/json" id="payload">([^<]+)<\/script>/);
+  const items=JSON.parse(match[1]).images;
+  if(!items || typeof items!=='object')throw Error();
+  previous=items;show();
+ }catch{el('diff').textContent='Rapport non reconnu.'}
+};
+show();
+</script></main></body></html>
