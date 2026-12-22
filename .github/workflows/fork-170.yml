@@ -141,12 +141,25 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          export -n TOKEN
           test "$SHA" = "$EXPECTED"
           sha256sum -c candidate.sha256
           docker load -i candidate.tar
           tag="ghcr.io/devildant/gaps-2:issue-170-$SHA"
           docker tag "candidate:$SHA" "$tag"
-          trap 'docker logout ghcr.io >/dev/null' EXIT
-          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$tag"
+
+          # Docker interroge le helper à la demande, sans enregistrer le jeton.
+          config=$(mktemp -d "$RUNNER_TEMP/ghcr.XXXXXXXX")
+          trap 'rm -f "$config/docker-credential-job" "$config/config.json"; rmdir "$config"' EXIT
+          printf '%s\n' '{"credHelpers":{"ghcr.io":"job"}}' > "$config/config.json"
+          cat > "$config/docker-credential-job" <<'HELPER'
+          #!/usr/bin/env python3
+          import json, os, sys
+
+          if sys.argv[1:] != ["get"] or sys.stdin.read().strip() != "ghcr.io" or not os.getenv("TOKEN"):
+              sys.exit(1)
+          print(json.dumps({"Username": os.environ["GITHUB_ACTOR"], "Secret": os.environ["TOKEN"]}))
+          HELPER
+          chmod 700 "$config/docker-credential-job"
+          PATH="$config:$PATH" TOKEN="$TOKEN" docker --config "$config" push "$tag"
           printf 'Image publiée `%s`\n' "$tag" >> "$GITHUB_STEP_SUMMARY"
