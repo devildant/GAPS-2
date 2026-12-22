@@ -21,7 +21,12 @@ if __name__ == "__main__":
             if name not in PAGES or url.netloc or url.scheme or not path.startswith("/"):
                 raise ValueError()
             if current != name:
-                app = fixture(name)
+                scenario = {
+                    "audio-tv": "sound-tv", "audio-movies": "sound",
+                    "episodes": "episodes", "movies": "collections",
+                    "tmdb": "series", "tvdb": "series",
+                }.get(name)
+                app = fixture(name, scenario)
                 client = app.test_client()
                 current = name
             if url.path == "/__lab.js":

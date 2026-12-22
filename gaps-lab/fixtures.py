@@ -85,6 +85,16 @@ def fixture(name, scenario=None):
         )
         for i in ids
     ]
+    demo = name == "movies" and scenario == "collections"
+    if name in ("tmdb","tvdb") and scenario=="series":
+        from tv_demo import populate
+        demo=True
+        gaps, ignored=populate(app,provider)
+        ids=range(1,len(gaps)+1)
+    elif demo:
+        from collections_demo import populate
+        gaps, ignored = populate(app)
+        ids = range(1,len(gaps)+1)
     if scenario == "shared":
         ignored.update([1, 2, 999])
         for item in gaps:
@@ -147,6 +157,17 @@ def fixture(name, scenario=None):
         )
         for i in ids
     ]
+
+    if name=="episodes" and scenario=="episodes":
+        from episodes_demo import prepare
+        demo=True
+        episode_status=prepare(app,libs,STAMP)
+
+    if scenario in ("sound","sound-tv"):
+        if scenario=="sound-tv": from sound_tv import prepare
+        else: from audio_demo import prepare
+        demo=True
+        audio_states=prepare(app,profile,STAMP)
 
     @app.after_request
     def headers(r):
@@ -246,21 +267,21 @@ def fixture(name, scenario=None):
         if key == "preferences" and method in ("GET", "PUT", "POST", "PATCH"):
             return dict(
                 tvMetadataProvider=provider,
-                language="en",
-                missingFilters=dict(view="all", sortBy="name", sortDirection="asc"),
+                language="fr" if demo else "en",
+                missingFilters=dict(view="missing" if demo else "all", sortBy="default" if demo else "name", sortDirection="asc"),
             )
         if read and key == "tvdb/config":
             return dict(enabled=True, selected_enabled=True, provider=provider)
         if read and key in ("recommendations/scan/progress", "tvdb/scan/progress"):
             return dict(
                 status="done",
-                processed=102,
-                total=102,
+                processed=len(gaps),
+                total=len(gaps),
                 current_movie="",
-                collections_found=2,
+                collections_found=15 if demo else 2,
                 provider=provider,
                 gaps=gaps,
-                total_owned=2,
+                total_owned=sum(g["owned"] for g in gaps) if demo else 2,
                 libraries=libs,
                 completed_at=STAMP,
                 rating_filter_complete=True,
@@ -278,6 +299,7 @@ def fixture(name, scenario=None):
         if (key == "tv-completeness" and read) or (
             key == "tv-completeness/exclusions" and method == "PUT"
         ):
+            if scenario=="episodes": return episode_status(None if read else data)
             if not read:
                 if data.get("tmdbId") not in ids or data.get("season") is not None:
                     abort(400)
@@ -300,6 +322,20 @@ def fixture(name, scenario=None):
                     includesOwnedEpisodes=True,
                 ),
             )
+        if scenario in ("sound","sound-tv") and key.startswith("audio-analysis"):
+            if read and key=="audio-analysis":
+                return dict(profiles=[s["profile"] for s in audio_states.values()],languages=[dict(code="fr",name="French"),dict(code="en",name="English"),dict(code="es",name="Spanish")])
+            state=audio_states.get(key.split("/")[1])
+            if state and read: return state
+            if state and method=="PUT" and key.endswith("/exclusions"):
+                rules=state["profile"]["exclusions"]
+                k=data["key"]
+                if data["excluded"]:
+                    if k.startswith("show/"):
+                        rules[k]=next(m["seriesTitle"] for m in state["result"]["rows"] if m["seriesId"]==k.split("/")[1])
+                    else: rules[k]=next((m["title"] for m in state["result"]["rows"] if k=="item/"+m["id"]),k.split("/",1)[1])
+                else: rules.pop(k,None)
+                return rules
         if read and key == "audio-analysis":
             return dict(
                 profiles=[profile],
@@ -354,7 +390,7 @@ def fixture(name, scenario=None):
         if read and key in ("scan-history", "history"):
             return dict(history=[])
         if read and key in ("tmdb/genres", "tmdb/tv-genres", "tmdb/genres/tv"):
-            return jsonify([])
+            return jsonify(genres=[dict(id=12,name="Aventure"),dict(id=16,name="Animation")] if demo else [])
         if read and key in (
             "jellyfin/active-server",
             "emby/active-server",

@@ -65,37 +65,48 @@ components/actors/actors.component.ts x1 [(sortBy)] sortBy
 components/actors/actors.component.ts x1 [(sortDirection)] sortDirection
 components/actors/actors.component.ts x1 [routerLink] ['/settings']
 component components/audio-analysis/audio-analysis.component.ts
+components/audio-analysis/audio-analysis.component.ts x1 (cancel) pendingCollection = null
 components/audio-analysis/audio-analysis.component.ts x1 (change) addRequired(requiredPicker.value); requiredPicker.value = ''
 components/audio-analysis/audio-analysis.component.ts x1 (change) toggleLibrary(library.title)
 components/audio-analysis/audio-analysis.component.ts x1 (click) cancelScan()
 components/audio-analysis/audio-analysis.component.ts x1 (click) clearLanguageCount(languageCount)
+components/audio-analysis/audio-analysis.component.ts x1 (click) collectionDialog.close()
+components/audio-analysis/audio-analysis.component.ts x1 (click) collectionDialog.close(); confirmCollection()
 components/audio-analysis/audio-analysis.component.ts x1 (click) confirmDelete = false
 components/audio-analysis/audio-analysis.component.ts x1 (click) confirmDelete = true
 components/audio-analysis/audio-analysis.component.ts x1 (click) deleteProfile()
 components/audio-analysis/audio-analysis.component.ts x1 (click) editing = !editing; confirmDelete = false
+components/audio-analysis/audio-analysis.component.ts x1 (click) entry.scope === 'collection' ? requestCollection(entry.key, exclusionLabel(entry), false) : setExclusion(entry.key, false)
 components/audio-analysis/audio-analysis.component.ts x1 (click) exportResults('csv')
 components/audio-analysis/audio-analysis.component.ts x1 (click) exportResults('xlsx')
 components/audio-analysis/audio-analysis.component.ts x1 (click) recoverProfiles()
 components/audio-analysis/audio-analysis.component.ts x1 (click) removeRequired(code)
+components/audio-analysis/audio-analysis.component.ts x1 (click) requestCollection(group.exclusion, groupTitle(group), !showExclusions)
+components/audio-analysis/audio-analysis.component.ts x1 (click) requestCollection(rule.key, exclusionLabel(rule), false)
 components/audio-analysis/audio-analysis.component.ts x1 (click) resetFilters()
 components/audio-analysis/audio-analysis.component.ts x1 (click) runSavedScan()
 components/audio-analysis/audio-analysis.component.ts x1 (click) save()
 components/audio-analysis/audio-analysis.component.ts x1 (click) save(true)
 components/audio-analysis/audio-analysis.component.ts x1 (click) setDisplay('cards')
 components/audio-analysis/audio-analysis.component.ts x1 (click) setDisplay('table')
-components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(entry.key, false)
-components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(group.exclusion, true)
+components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(group.exclusion, !showExclusions)
 components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(itemKey(item), true)
-components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(season.key, true)
+components/audio-analysis/audio-analysis.component.ts x2 (click) setExclusion(rule.key, false)
+components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(season.key, !showExclusions)
+components/audio-analysis/audio-analysis.component.ts x1 (click) setGrouped(false)
+components/audio-analysis/audio-analysis.component.ts x1 (click) setGrouped(true)
 components/audio-analysis/audio-analysis.component.ts x1 (click) showExclusions = false
 components/audio-analysis/audio-analysis.component.ts x1 (click) showExclusions = true
 components/audio-analysis/audio-analysis.component.ts x1 (click) showFilters = !showFilters
-components/audio-analysis/audio-analysis.component.ts x1 (click) toggle(completeCollections, group.key)
+components/audio-analysis/audio-analysis.component.ts x2 (click) toggle(completeCollections, group.key)
 components/audio-analysis/audio-analysis.component.ts x1 (click) toggle(openSeasons, group.key + season.key)
-components/audio-analysis/audio-analysis.component.ts x1 (click) toggleGroup(group.key)
+components/audio-analysis/audio-analysis.component.ts x1 (click) toggleCollection(group.key)
+components/audio-analysis/audio-analysis.component.ts x2 (click) toggleGroup(group.key)
+components/audio-analysis/audio-analysis.component.ts x1 (click) togglePageGroups()
 components/audio-analysis/audio-analysis.component.ts x1 (click) toggleSortDirection()
+components/audio-analysis/audio-analysis.component.ts x1 (close) pendingCollection = null
 components/audio-analysis/audio-analysis.component.ts x1 (error) $any($event.target).hidden = true
-components/audio-analysis/audio-analysis.component.ts x12 (ngModelChange) changeFilters()
+components/audio-analysis/audio-analysis.component.ts x11 (ngModelChange) changeFilters()
 components/audio-analysis/audio-analysis.component.ts x1 (ngModelChange) exclusionPage = 1
 components/audio-analysis/audio-analysis.component.ts x1 (ngModelChange) findLanguages($event)
 components/audio-analysis/audio-analysis.component.ts x1 (ngModelChange) select($event)
@@ -112,7 +123,6 @@ components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] draft.name
 components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] draft.preferred
 components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] exclusionQuery
 components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.available
-components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.grouped
 components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.inconsistent
 components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.languageCount
 components/audio-analysis/audio-analysis.component.ts x1 [(ngModel)] filters.library
@@ -139,8 +149,10 @@ component components/discovery-header/discovery-header.component.ts
 components/discovery-header/discovery-header.component.ts x1 (change) libraryToggle.emit(library.title)
 components/discovery-header/discovery-header.component.ts x1 (click) back.emit()
 components/discovery-header/discovery-header.component.ts x1 (click) exclusionsSelected.emit()
+components/discovery-header/discovery-header.component.ts x1 (click) filtersOpen = !filtersOpen
 components/discovery-header/discovery-header.component.ts x1 (click) mediaTypeChange.emit('movie')
 components/discovery-header/discovery-header.component.ts x1 (click) mediaTypeChange.emit('tv')
+components/discovery-header/discovery-header.component.ts x1 (click) resetFilters.emit()
 components/discovery-header/discovery-header.component.ts x1 (click) retryImdb.emit()
 components/discovery-header/discovery-header.component.ts x1 (click) sortDirectionChange.emit(reversedSortDirection)
 components/discovery-header/discovery-header.component.ts x1 (click) viewChange.emit(option)
@@ -200,27 +212,26 @@ components/recommended/recommended.component.ts x2 (click) showScanResults()
 components/recommended/recommended.component.ts x1 (click) stopScan()
 components/recommended/recommended.component.ts x2 (click) toggleGroup(group)
 components/recommended/recommended.component.ts x2 (click) toggleIgnore(gap, $event)
-components/recommended/recommended.component.ts x1 (click) toggleTableSort(group, sort)
+components/recommended/recommended.component.ts x1 (click) toggleTableSort(sort)
 components/recommended/recommended.component.ts x1 (click) unignoreCollection(group, $event)
 components/recommended/recommended.component.ts x1 (confirmed) onFreshScanConfirm()
 components/recommended/recommended.component.ts x1 (confirmed) onGroupExclusionConfirm()
 components/recommended/recommended.component.ts x1 (confirmed) onIgnoreConfirm()
 components/recommended/recommended.component.ts x1 (error) coverImage.hidden = true
 components/recommended/recommended.component.ts x2 (error) onPosterError($event, gap)
-components/recommended/recommended.component.ts x1 (error) posterImage.hidden = true
 components/recommended/recommended.component.ts x1 (exclusionsSelected) displayExclusions()
 components/recommended/recommended.component.ts x1 (libraryToggle) toggleLibrarySelection($event)
 components/recommended/recommended.component.ts x1 (linkProviderChange) onLinkProviderChange()
 components/recommended/recommended.component.ts x2 (load) onPosterLoad($event)
-components/recommended/recommended.component.ts x1 (load) posterImage.hidden = false
 components/recommended/recommended.component.ts x1 (minRatingChange) onRatingFilterChange()
 components/recommended/recommended.component.ts x1 (minVoteCountChange) onRatingFilterChange()
-components/recommended/recommended.component.ts x1 (ngModelChange) applyFilter()
+components/recommended/recommended.component.ts x2 (ngModelChange) applyFilter()
 components/recommended/recommended.component.ts x1 (ngModelChange) currentPage = 1; prefetchNextPage()
 components/recommended/recommended.component.ts x1 (ngModelChange) onResultFilterChange()
 components/recommended/recommended.component.ts x1 (ngModelChange) selectCustomTvList($event)
 components/recommended/recommended.component.ts x1 (pageChange) tablePage = $event; resultStart.scrollIntoView({ block: 'start' })
 components/recommended/recommended.component.ts x1 (ratingSourceChange) onRatingSourceChange()
+components/recommended/recommended.component.ts x1 (resetFilters) resetMovieFilters()
 components/recommended/recommended.component.ts x1 (retryImdb) loadImdbRatings(true)
 components/recommended/recommended.component.ts x1 (searchChange) applyFilter()
 components/recommended/recommended.component.ts x1 (showImdbRatingsChange) onRatingPrefsChange()
@@ -233,7 +244,7 @@ components/recommended/recommended.component.ts x1 [(minRating)] minRating
 components/recommended/recommended.component.ts x1 [(minVoteCount)] minVoteCount
 components/recommended/recommended.component.ts x1 [(ngModel)] genreFilter
 components/recommended/recommended.component.ts x1 [(ngModel)] itemFilter
-components/recommended/recommended.component.ts x1 [(ngModel)] resultLibrary
+components/recommended/recommended.component.ts x2 [(ngModel)] resultLibrary
 components/recommended/recommended.component.ts x1 [(ratingSource)] ratingSource
 components/recommended/recommended.component.ts x1 [(search)] searchFilter
 components/recommended/recommended.component.ts x1 [(showImdbRatings)] showImdbRatings
@@ -475,25 +486,24 @@ components/similar/similar.component.ts x1 [(sortDirection)] sortDirection
 components/similar/similar.component.ts x1 [routerLink] ['/settings']
 component components/tv-completeness/tv-completeness.component.ts
 components/tv-completeness/tv-completeness.component.ts x1 (change) setIncludeSpecials(specialsFilter.checked)
-components/tv-completeness/tv-completeness.component.ts x1 (click) $event.stopPropagation()
-components/tv-completeness/tv-completeness.component.ts x1 (click) $event.stopPropagation(); exclude(show, season.number)
-components/tv-completeness/tv-completeness.component.ts x1 (click) $event.stopPropagation(); restore(show, season.number)
+components/tv-completeness/tv-completeness.component.ts x3 (click) $event.stopPropagation()
 components/tv-completeness/tv-completeness.component.ts x1 (click) displayExclusions(false)
 components/tv-completeness/tv-completeness.component.ts x1 (click) displayExclusions(true)
-components/tv-completeness/tv-completeness.component.ts x1 (click) episodeView = view
 components/tv-completeness/tv-completeness.component.ts x1 (click) exclude(show)
+components/tv-completeness/tv-completeness.component.ts x1 (click) exclude(show, season.number)
 components/tv-completeness/tv-completeness.component.ts x1 (click) exclude(show, season.number, episode.number)
+components/tv-completeness/tv-completeness.component.ts x1 (click) expandable && toggleShow(key)
 components/tv-completeness/tv-completeness.component.ts x1 (click) refresh()
 components/tv-completeness/tv-completeness.component.ts x1 (click) restore(show)
+components/tv-completeness/tv-completeness.component.ts x1 (click) restore(show, season.number)
 components/tv-completeness/tv-completeness.component.ts x1 (click) restore(show, season.number, episode.number)
-components/tv-completeness/tv-completeness.component.ts x1 (click) row.episodes.length && toggleSeason(season.number)
+components/tv-completeness/tv-completeness.component.ts x1 (click) row.episodes.length && toggleSeason(key, season.number)
 components/tv-completeness/tv-completeness.component.ts x1 (click) scan()
-components/tv-completeness/tv-completeness.component.ts x1 (click) toggleShow(key)
+components/tv-completeness/tv-completeness.component.ts x1 (click) selectView(view)
 components/tv-completeness/tv-completeness.component.ts x1 (libraryToggle) toggleLibrary($event)
-components/tv-completeness/tv-completeness.component.ts x2 (ngModelChange) page = 1
+components/tv-completeness/tv-completeness.component.ts x1 (ngModelChange) showExclusions ? exclusionLibrary = $event : library = $event; page = 1
+components/tv-completeness/tv-completeness.component.ts x1 (ngModelChange) showExclusions ? exclusionQuery = $event : query = $event; page = 1
 components/tv-completeness/tv-completeness.component.ts x1 (pageChange) goToPage($event, resultsTop)
-components/tv-completeness/tv-completeness.component.ts x1 [(ngModel)] library
-components/tv-completeness/tv-completeness.component.ts x1 [(ngModel)] query
 components/tv-completeness/tv-completeness.component.ts x1 routerLink /settings
 components/tv-completeness/tv-completeness.component.ts x1 routerLink /settings/schedule
 component index/index.component.ts
