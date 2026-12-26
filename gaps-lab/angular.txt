@@ -65,13 +65,11 @@ components/actors/actors.component.ts x1 [(sortBy)] sortBy
 components/actors/actors.component.ts x1 [(sortDirection)] sortDirection
 components/actors/actors.component.ts x1 [routerLink] ['/settings']
 component components/audio-analysis/audio-analysis.component.ts
-components/audio-analysis/audio-analysis.component.ts x1 (cancel) pendingCollection = null
+components/audio-analysis/audio-analysis.component.ts x1 (cancelled) pendingCollection = null
 components/audio-analysis/audio-analysis.component.ts x1 (change) addRequired(requiredPicker.value); requiredPicker.value = ''
 components/audio-analysis/audio-analysis.component.ts x1 (change) toggleLibrary(library.title)
 components/audio-analysis/audio-analysis.component.ts x1 (click) cancelScan()
 components/audio-analysis/audio-analysis.component.ts x1 (click) clearLanguageCount(languageCount)
-components/audio-analysis/audio-analysis.component.ts x1 (click) collectionDialog.close()
-components/audio-analysis/audio-analysis.component.ts x1 (click) collectionDialog.close(); confirmCollection()
 components/audio-analysis/audio-analysis.component.ts x1 (click) confirmDelete = false
 components/audio-analysis/audio-analysis.component.ts x1 (click) confirmDelete = true
 components/audio-analysis/audio-analysis.component.ts x1 (click) deleteProfile()
@@ -105,8 +103,9 @@ components/audio-analysis/audio-analysis.component.ts x1 (click) toggleCollectio
 components/audio-analysis/audio-analysis.component.ts x2 (click) toggleGroup(group.key)
 components/audio-analysis/audio-analysis.component.ts x1 (click) togglePageGroups()
 components/audio-analysis/audio-analysis.component.ts x1 (click) toggleSortDirection()
-components/audio-analysis/audio-analysis.component.ts x1 (close) pendingCollection = null
+components/audio-analysis/audio-analysis.component.ts x1 (confirmed) confirmCollection()
 components/audio-analysis/audio-analysis.component.ts x1 (error) posterFailed(image, fallback)
+components/audio-analysis/audio-analysis.component.ts x1 (more) loadMoreCards()
 components/audio-analysis/audio-analysis.component.ts x11 (ngModelChange) changeFilters()
 components/audio-analysis/audio-analysis.component.ts x1 (ngModelChange) exclusionPage = 1
 components/audio-analysis/audio-analysis.component.ts x1 (ngModelChange) findLanguages($event)
@@ -143,6 +142,7 @@ component components/audio-analysis/audio-setting-help.component.ts
 components/audio-analysis/audio-setting-help.component.ts x1 (click) toggle()
 components/audio-analysis/audio-setting-help.component.ts x1 (keydown.escape) dismiss($event)
 component components/confirm-modal/confirm-modal.component.ts
+components/confirm-modal/confirm-modal.component.ts x1 (cancel) onCancel()
 components/confirm-modal/confirm-modal.component.ts x1 (click) onBackdropClick($event)
 components/confirm-modal/confirm-modal.component.ts x1 (click) onCancel()
 components/confirm-modal/confirm-modal.component.ts x1 (click) onConfirm()
@@ -198,7 +198,6 @@ components/recommended/recommended.component.ts x1 (click) exportResults('csv')
 components/recommended/recommended.component.ts x1 (click) exportResults('xlsx')
 components/recommended/recommended.component.ts x1 (click) ignoreCollection(group, $event)
 components/recommended/recommended.component.ts x1 (click) loadImdbRatings()
-components/recommended/recommended.component.ts x1 (click) loadMore()
 components/recommended/recommended.component.ts x1 (click) onPageChange(-1)
 components/recommended/recommended.component.ts x1 (click) onPageChange(1)
 components/recommended/recommended.component.ts x1 (click) recheckWithLibraries()
@@ -227,6 +226,7 @@ components/recommended/recommended.component.ts x1 (linkProviderChange) onLinkPr
 components/recommended/recommended.component.ts x2 (load) onPosterLoad($event)
 components/recommended/recommended.component.ts x1 (minRatingChange) onRatingFilterChange()
 components/recommended/recommended.component.ts x1 (minVoteCountChange) onRatingFilterChange()
+components/recommended/recommended.component.ts x1 (more) loadMore()
 components/recommended/recommended.component.ts x3 (ngModelChange) applyFilter()
 components/recommended/recommended.component.ts x1 (ngModelChange) currentPage = 1; prefetchNextPage()
 components/recommended/recommended.component.ts x1 (ngModelChange) onResultFilterChange()
@@ -256,6 +256,8 @@ components/recommended/recommended.component.ts x1 [(showTmdbRatings)] showTmdbR
 components/recommended/recommended.component.ts x1 [routerLink] ['/scan-history']
 components/recommended/recommended.component.ts x2 [routerLink] ['/settings']
 components/recommended/recommended.component.ts x1 [routerLink] [tvProvider === 'tmdb' ? '/settings/tmdb' : '/settings/tvdb']
+component components/result-pagination/card-loader.component.ts
+components/result-pagination/card-loader.component.ts x1 (click) more.emit()
 component components/result-pagination/result-pagination.component.ts
 components/result-pagination/result-pagination.component.ts x1 (change) pageChange.emit(+picker.value)
 components/result-pagination/result-pagination.component.ts x1 (click) pageChange.emit(1)
@@ -490,10 +492,9 @@ components/similar/similar.component.ts x1 [(sortBy)] sortBy
 components/similar/similar.component.ts x1 [(sortDirection)] sortDirection
 components/similar/similar.component.ts x1 [routerLink] ['/settings']
 component components/tv-completeness/tv-completeness.component.ts
+components/tv-completeness/tv-completeness.component.ts x1 (cancelled) pendingAction = null
 components/tv-completeness/tv-completeness.component.ts x1 (change) setIncludeSpecials(specialsFilter.checked)
 components/tv-completeness/tv-completeness.component.ts x3 (click) $event.stopPropagation()
-components/tv-completeness/tv-completeness.component.ts x1 (click) confirmDialog.close()
-components/tv-completeness/tv-completeness.component.ts x1 (click) confirmDialog.close(); confirmAction()
 components/tv-completeness/tv-completeness.component.ts x1 (click) displayExclusions(false)
 components/tv-completeness/tv-completeness.component.ts x1 (click) displayExclusions(true)
 components/tv-completeness/tv-completeness.component.ts x1 (click) exclude(show)
@@ -514,8 +515,9 @@ components/tv-completeness/tv-completeness.component.ts x1 (click) scan()
 components/tv-completeness/tv-completeness.component.ts x1 (click) selectView(view)
 components/tv-completeness/tv-completeness.component.ts x1 (click) setDisplay(mode)
 components/tv-completeness/tv-completeness.component.ts x1 (click) togglePageShows(currentShows)
-components/tv-completeness/tv-completeness.component.ts x1 (close) pendingAction = null
+components/tv-completeness/tv-completeness.component.ts x1 (confirmed) confirmAction()
 components/tv-completeness/tv-completeness.component.ts x1 (libraryToggle) toggleLibrary($event)
+components/tv-completeness/tv-completeness.component.ts x1 (more) loadMoreCards()
 components/tv-completeness/tv-completeness.component.ts x1 (ngModelChange) options.descending = false; page = 1
 components/tv-completeness/tv-completeness.component.ts x1 (ngModelChange) page = 1
 components/tv-completeness/tv-completeness.component.ts x1 (ngModelChange) showExclusions ? exclusionLibrary = $event : library = $event; page = 1

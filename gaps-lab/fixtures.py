@@ -64,12 +64,13 @@ def fixture(name, scenario=None):
     title = lambda i: (
         f"{i:03d} • Cinéma & aventures — " + ("Titre très long " * 6 if i % 11 == 1 else "Été")
     )
-    group = lambda i: "Horizon" if i % 2 else "Orbite"
+    group = lambda i: f"Saga {i:03d}" if scenario == "cards" else ("Horizon" if i % 2 else "Orbite")
     source = dict(
         server="GAPS LAB", libraries=[dict(title=s, type="show" if tv else "movie") for s in libs]
     )
-    ids = range(1, 103)
-    ignored = set(range(52, 103))
+    per_tab = 125 if scenario == "cards" else 51
+    ids = range(1, 2 * per_tab + 1)
+    ignored = set(range(per_tab + 1, 2 * per_tab + 1))
     gaps = [
         dict(
             tmdbId=i,
@@ -115,7 +116,7 @@ def fixture(name, scenario=None):
         minimum=1,
         multilingual=False,
         schedule=None,
-        exclusions={"item/" + str(i): title(i) for i in range(1, 52)},
+        exclusions={"item/" + str(i): title(i) for i in range(1, per_tab + 1)},
     )
     rows = [
         dict(
@@ -267,7 +268,7 @@ def fixture(name, scenario=None):
         if key == "preferences" and method in ("GET", "PUT", "POST", "PATCH"):
             return dict(
                 tvMetadataProvider=provider,
-                language="fr" if demo else "en",
+                language="fr" if demo or scenario == "cards" else "en",
                 missingFilters=dict(view="missing" if demo else "all", sortBy="default" if demo else "name", sortDirection="asc"),
             )
         if read and key == "tvdb/config":
@@ -314,7 +315,7 @@ def fixture(name, scenario=None):
                 ],
                 result=dict(
                     shows=visible,
-                    checkedCount=102,
+                    checkedCount=2 * per_tab,
                     uncheckedCount=0,
                     incompleteCount=len(visible),
                     libraries=libs,

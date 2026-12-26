@@ -833,6 +833,115 @@ def collections_demo(p, name):
     capture_demo("Tri global")
     log("OK collections, tri global, exclusions, double pagination, 14 largeurs")
 
+def check_confirmation(p, name):
+    """Check cancellation before any exclusion write, including keyboard focus."""
+    writes = []
+
+    def record(request):
+        if request.method in ("POST", "PUT", "DELETE", "PATCH") and any(
+            part in request.url for part in ("/ignored", "/exclusions")
+        ):
+            writes.append(request.method)
+
+    expect(p.locator(".page-picker").first).to_be_visible()
+    p.on("request", record)
+    if not name.startswith("audio-"):
+        expect(p.locator("body")).to_contain_text(re.compile(r"Dernière vérification\s+2 janv\. 2026"))
+    if name in ("movies", "tvdb"):
+        expect(p.locator(".advanced-toggle")).to_contain_text("Options d’analyse")
+
+    for excluded in (False, True):
+        if excluded:
+            click_tab(p, "Exclusions")
+        action = r"^(Rétablir|Tout rétablir|Restaurer)" if excluded else r"^(Exclure|Tout exclure)"
+        for mode in ("Tableau", "Cartes"):
+            p.get_by_role("button", name=mode, exact=True).first.click()
+            trigger = p.get_by_role("button", name=re.compile(action, re.I)).first
+            dialog = p.locator("dialog[open]")
+            for width in (390, 1440):
+                p.set_viewport_size(dict(width=width, height=820))
+                trigger.press("Enter")
+                expect(dialog).to_be_visible()
+                expect(dialog.locator(".modal-message")).not_to_be_empty()
+                cancel = dialog.get_by_role("button", name="Annuler", exact=True)
+                expect(cancel).to_be_focused()
+                check(dialog.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), "Confirmation tronquée")
+                if report and not excluded and mode == "Tableau" and width == 390:
+                    images.append((f"{name} / Confirmation / 390px", p.screenshot(type="jpeg", quality=86)))
+                p.keyboard.press("Tab")
+                expect(dialog.locator(".btn-confirm")).to_be_focused()
+                if width == 390:
+                    p.keyboard.press("Escape")
+                else:
+                    p.mouse.click(2, 2)
+                expect(dialog).to_have_count(0)
+                expect(trigger).to_be_focused()
+                check(not writes, f"Écriture après annulation sur {name} en {mode}")
+    if name == "audio-movies":
+        click_tab(p, "Résultats")
+        p.locator("#audio-query").fill("Deuxième")
+        poster = p.locator(".audio-group-toggle img")
+        expect(poster).to_have_count(1)
+        for _ in range(2):
+            poster.scroll_into_view_if_needed()
+            poster.evaluate("e => e.decode()")
+            expect(poster).to_be_visible()
+            p.locator(".audio-group-toggle").first.click()
+    log("OK", name, "confirmations en français, focus, annulation et retour au déclencheur")
+
+
+def card_pagination(p, name):
+    """125 independent groups per tab, two automatic loads and keyboard fallback."""
+    pagers = p.locator(".page-picker")
+    return_page = "1" if name in ("movies", "tmdb", "tvdb") else "2"
+    cards = p.locator({
+        "episodes": ".show-row",
+        "audio-movies": ".audio-group-card",
+        "audio-tv": ".audio-group-card",
+    }.get(name, ".collection-stack-tile"))
+    more = p.get_by_role("button", name="Afficher plus", exact=True)
+    for excluded, width in ((False, 1440), (True, 390)):
+        p.set_viewport_size(dict(width=width, height=860))
+        if excluded:
+            click_tab(p, "Exclusions")
+        expect(pagers).to_have_count(2)
+        expect(pagers.first.locator("option")).to_have_count(3)
+        pagers.last.select_option("2")
+        expect(pagers.first).to_have_value("2")
+        p.get_by_role("button", name="Cartes", exact=True).first.click()
+        expect(pagers).to_have_count(0)
+        expect(cards).to_have_count(60)
+        first = cards.first.inner_text()
+        expect(more).to_be_visible()
+        if excluded:
+            more.evaluate("e => e.focus({preventScroll:true})")
+            p.keyboard.press("Enter")
+        else:
+            p.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+        expect(cards).to_have_count(120)
+        # Allow the observer to see the loader leave the viewport before scrolling again.
+        expect(more).not_to_be_in_viewport()
+        p.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
+        p.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+        expect(cards).to_have_count(125)
+        expect(more).to_have_count(0)
+        check(cards.first.inner_text() == first, "La première carte a été remplacée")
+        check(len(set(cards.all_inner_texts())) == 125, "Doublons dans les cartes")
+        check(p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Cartes hors écran")
+        if report:
+            cards.last.scroll_into_view_if_needed()
+            images.append((f"{name} / Carte 125 / {width}px", p.screenshot(type="jpeg", quality=84)))
+        p.get_by_role("button", name="Tableau", exact=True).first.click()
+        expect(pagers).to_have_count(2)
+        expect(pagers.first).to_have_value(return_page)
+        expect(pagers.last).to_have_value(return_page)
+        pagers.first.select_option("3")
+        expect(pagers.last).to_have_value("3")
+        pagers.last.select_option("1")
+        expect(pagers.first).to_have_value("1")
+    log("OK", name, "cartes 60/120/125, pagination double, retour en page", return_page)
+
+
 def run():
     loopback_only()
     with sync_playwright() as pw:
@@ -854,9 +963,17 @@ def run():
             tests.insert(0,("audio-movies", audio_demo))
             tests.insert(0,("audio-tv", tv_audio_demo))
             tests.extend([("movies", collections_demo),("tmdb",series_demo),("tvdb",series_demo)])
+            demos = {"movies": "collections", "tvdb": "series", "tmdb": "series",
+                     "episodes": "episodes", "audio-movies": "sound", "audio-tv": "sound-tv"}
+            if "--exports" not in sys.argv:
+                tests.extend((name, test) for name in demos for test in (check_confirmation, card_pagination))
             for name, test in tests:
                 try:
                     scenario = {tv_audio_demo:"sound-tv",audio_demo:"sound",episodes_demo:"episodes",series_demo:"series",collections_demo: "collections", shared: "shared", history_fr: "history-fr"}.get(test)
+                    if test == check_confirmation:
+                        scenario = demos[name]
+                    elif test == card_pagination:
+                        scenario = "cards"
                     with visit(browser, name, scenario) as p:
                         test(p, name)
                 except Exception as e:
