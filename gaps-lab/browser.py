@@ -39,13 +39,14 @@ def issue(number, message):
 
 
 @contextmanager
-def visit(browser, name, scenario=None):
+def visit(browser, name, scenario=None, *, touch=False):
     app = fixture(name, scenario)
     server = make_server("127.0.0.1", 0, app, threaded=True)
     thread = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
     thread.start()
     base = f"http://127.0.0.1:{server.server_port}"
     ctx = browser.new_context(
+        has_touch=touch,
         viewport={"width": 1440, "height": 920},
         locale="en-US",
         service_workers="block",
@@ -925,6 +926,71 @@ def check_confirmation(p, name):
     log("OK", name, "confirmations en français, focus, annulation et retour au déclencheur")
 
 
+def reset_controls(p, name):
+    query = p.locator("input[type=search]:visible,input[type=text]:visible").first
+    reset = p.locator(".reset-filters:visible").first
+    for width in (1440, 390, 320):
+        p.set_viewport_size(dict(width=width, height=820))
+        query.fill("a")
+        expect(reset).to_have_text("Réinitialiser")
+        expect(reset).to_have_class(re.compile(r"\bbtn-outline-light\b"))
+        reset.evaluate("e => e.scrollIntoView({block:'center'})")
+        expect(reset).to_be_in_viewport(ratio=1)
+        expect(reset).to_have_css("font-size", "16px")
+        expect(reset).to_have_css("height", "38px")
+        if report and width == 390:
+            images.append((f"{name} / Réinitialiser / {width}px", p.screenshot(type="jpeg", quality=86)))
+        reset.click()
+        expect(query).to_have_value("")
+    log("OK", name, "réinitialisation et style sur 3 largeurs")
+
+
+def audio_touch_cards(p, name):
+    expect(p.locator(".page-picker").first).to_be_visible()
+    p.get_by_role("button", name="Cartes", exact=True).first.click()
+    modes = p.locator(".audio-grouping button")
+    movies = name == "audio-movies"
+    expect(modes).to_have_count(3 if movies else 2)
+    cards = p.locator(".audio-result-list.audio-card-grid > article")
+    sizes = {}
+    for tab in ("Résultats", "Exclusions"):
+        if tab == "Exclusions":
+            if movies:
+                modes.nth(1).click()
+                cards.first.locator(".audio-card-action button").click()
+                p.locator("dialog[open] .btn-confirm").click()
+                expect(p.locator("dialog[open]")).to_have_count(0)
+            click_tab(p, tab)
+        for index in range(modes.count()):
+            mode = modes.nth(index)
+            mode.click()
+            label = mode.inner_text().strip()
+            expect(cards.first).to_be_visible()
+            for width in (320, 390, 427, 575, 576, 768, 1440):
+                p.set_viewport_size(dict(width=width, height=820))
+                context = f"{name} / {tab} / {label} / {width}px"
+                cover = cards.first.locator(".audio-poster").first
+                size = cover.evaluate("e => [e.offsetWidth, e.offsetHeight]")
+                check(size == sizes.setdefault(width, size) and min(size) > 0, context + " jaquette")
+                check(cards.evaluate_all("rs => rs.every(r => r.scrollWidth <= r.clientWidth + 1)"),
+                      context + " débordement")
+                actions = cards.locator(".audio-card-action .btn:visible")
+                if index or not movies:
+                    expect(cards.locator(".audio-card-action a.btn").first).to_be_visible()
+                check(actions.evaluate_all("""buttons => buttons.length && buttons.every(b => {
+                    const range = document.createRange();
+                    range.selectNodeContents(b);
+                    const text = range.getBoundingClientRect(), box = b.getBoundingClientRect();
+                    return box.height >= 44 && (b.tagName !== 'A' || box.width >= 44)
+                        && Math.abs(text.top + text.bottom - box.top - box.bottom) <= 4
+                        && b.scrollWidth <= b.clientWidth + 1;
+                })"""), context + " action tactile tronquée ou décentrée")
+                if report and width == 427:
+                    actions.first.evaluate("e => e.scrollIntoView({block:'center'})")
+                    images.append((context, p.screenshot(type="jpeg", quality=86)))
+    log("OK", name, "cartes et actions tactiles sur 7 largeurs")
+
+
 def standalone_cards(p, name):
     """Compare standalone movie covers with collection cards at the same width."""
     expect(p.locator(".page-picker").first).to_be_visible()
@@ -1042,16 +1108,18 @@ def run():
             if "--exports" not in sys.argv:
                 tests.extend((name, test) for name in demos for test in (check_confirmation, card_pagination))
                 tests.append(("audio-movies", standalone_cards))
+                tests.extend((name, reset_controls) for name in demos)
+                tests.extend((name, audio_touch_cards) for name in ("audio-movies", "audio-tv"))
             for name, test in tests:
                 try:
                     scenario = {tv_audio_demo:"sound-tv",audio_demo:"sound",episodes_demo:"episodes",series_demo:"series",collections_demo: "collections", shared: "shared", history_fr: "history-fr"}.get(test)
                     if test == navigation:
                         scenario = "history-fr"
-                    elif test in (check_confirmation, standalone_cards):
+                    elif test in (check_confirmation, standalone_cards, reset_controls, audio_touch_cards):
                         scenario = demos[name]
                     elif test == card_pagination:
                         scenario = "cards"
-                    with visit(browser, name, scenario) as p:
+                    with visit(browser, name, scenario, touch=test == audio_touch_cards) as p:
                         test(p, name)
                         if test == dashboard:
                             navigation(p, name, "en")
