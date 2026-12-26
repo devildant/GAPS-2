@@ -96,7 +96,7 @@
 
 .audio-form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   align-items: end;
   gap: .75rem;
 }
@@ -143,7 +143,7 @@
 .audio-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-  gap: .75rem;
+  gap: 1rem;
 }
 
 .audio-card,
@@ -197,10 +197,28 @@
 }
 
 .audio-card > .audio-poster,
-.audio-group-card .audio-group-toggle > .audio-poster {
+.audio-group-card:not(.audio-group-expanded) .audio-group-toggle > .audio-poster {
   flex: none;
   width: 100%;
   border-radius: 0;
+}
+
+.audio-group-card {
+  min-width: 0;
+  border-left: 3px solid #00bc8c;
+  border-radius: 8px;
+  padding: .625rem;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+  .audio-card-action, .audio-card-info { padding-inline: 0; }
+  .audio-card-info { padding-block: 0; }
+  .audio-group-toggle { flex-grow: 0; }
+  .audio-group-toggle strong { color: #00bc8c; }
+  .audio-group-toggle:is(:hover, :focus-visible) strong { color: #73e5c8; }
+  .audio-group-toggle .audio-item-info { display: flex; flex-direction: column-reverse; gap: .25rem; }
+  .audio-group-toggle .audio-item-info .small { font-size: .8125rem; }
+  .audio-card-action .btn-outline-warning { --bs-btn-border-color: var(--bs-warning); }
+  &:not(.audio-group-expanded) .audio-card-action { padding-bottom: 0; }
 }
 
 .audio-group-card:not(.audio-group-expanded) .audio-group-toggle {
@@ -209,7 +227,23 @@
 }
 
 .audio-group-card:not(.audio-group-expanded) .audio-group-toggle > .audio-item-info {
-  padding: 0 .625rem;
+  padding: 0;
+  font-size: .875rem;
+}
+
+.audio-group-card:not(.audio-group-expanded) .audio-group-toggle > :is(.audio-poster, .audio-cover-stack) {
+  width: clamp(3.5rem, 64cqi, 8.25rem);
+  align-self: center;
+  border-radius: .375rem;
+}
+
+.audio-group-expanded .audio-group-toggle {
+  flex: 1 1 15rem;
+  > :is(.audio-poster, .audio-cover-stack) {
+    flex: 0 0 5rem;
+    width: 5rem;
+    border-radius: .375rem;
+  }
 }
 
 .audio-group-expanded {
@@ -241,9 +275,9 @@
 
 .audio-cover-stack .audio-poster {
   position: absolute;
-  inset-block-start: 11%;
-  inset-inline-start: 16%;
-  width: 68%;
+  inset-block-start: 3%;
+  inset-inline-start: 5%;
+  width: 86%;
   border: 1px solid #495057;
   z-index: 3;
   transition: transform .2s ease;
@@ -257,12 +291,12 @@
 
 .audio-cover-stack .audio-poster:nth-child(2) {
   z-index: 2;
-  transform: translate(12%, 3%) rotate(6deg);
+  transform: translate(7%, 2%) rotate(4deg);
 }
 
 .audio-cover-stack .audio-poster:nth-child(3) {
   z-index: 1;
-  transform: translate(-10%, 4%) rotate(-7deg);
+  transform: translate(12%, 4%) rotate(7deg);
 }
 
 @media (min-width: 400px) and (hover: hover) and (pointer: fine) {
@@ -462,6 +496,7 @@
   }
 
   .audio-card-grid {
+    gap: .625rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

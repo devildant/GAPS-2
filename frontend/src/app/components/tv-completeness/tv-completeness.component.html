@@ -1,3 +1,13 @@
+<dialog #confirmDialog class="bg-dark text-light border-secondary rounded p-4" aria-labelledby="episode-confirm"
+        (close)="pendingAction = null">
+  @if (pendingAction; as action) {
+    <p id="episode-confirm">{{ action.message }}</p>
+    <div class="d-flex gap-2 justify-content-end">
+      <button type="button" class="btn btn-outline-light" autofocus (click)="confirmDialog.close()">{{ 'common.cancel' | translate }}</button>
+      <button type="button" class="btn btn-warning" (click)="confirmDialog.close(); confirmAction()">{{ (action.exclude ? 'audio.ignore' : 'audio.unignore') | translate }}</button>
+    </div>
+  }
+</dialog>
 <main class="container top-margin pb-5">
   @let result = status?.result;
   @let counts = episodeCounts;
@@ -107,6 +117,19 @@
             <button type="button" class="btn" [class.btn-primary]="showExclusions" [class.btn-outline-secondary]="!showExclusions"
               [attr.aria-pressed]="showExclusions" (click)="displayExclusions(true)">{{ 'tvCompleteness.exclusions' | translate }} ({{ scanStatus.exclusions.length }})</button>
           </div>
+          <div class="dropdown">
+            <button class="btn btn-sm btn-outline-info dropdown-toggle" [disabled]="!displayedShows.length" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ 'actors.export' | translate }}</button>
+            <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+              <li><button type="button" class="dropdown-item" (click)="exportResults('csv')">{{ 'actors.exportAsCsv' | translate }}</button></li>
+              <li><button type="button" class="dropdown-item" (click)="exportResults('xlsx')">{{ 'actors.exportAsExcel' | translate }}</button></li>
+            </ul>
+          </div>
+          <div class="btn-group btn-group-sm segmented-control" role="group" [attr.aria-label]="'tvCompleteness.resultsView' | translate">
+            @for (mode of ['cards', 'table']; track mode) {
+              <button type="button" class="btn" [class.btn-primary]="display === mode" [class.btn-outline-secondary]="display !== mode"
+                [attr.aria-pressed]="display === mode" (click)="setDisplay(mode)">{{ ('recommended.' + mode) | translate }}</button>
+            }
+          </div>
         </div>
 
         @if (!showExclusions && result) {
@@ -142,13 +165,6 @@
           @if (filterCount || (showExclusions ? exclusionQuery : query)) {
             <button type="button" class="btn btn-outline-light reset-filters" (click)="resetFilters()">{{ 'discovery.resetFilters' | translate }}</button>
           }
-          <div class="dropdown">
-            <button class="btn btn-sm btn-outline-info dropdown-toggle" [disabled]="!displayedShows.length" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ 'actors.export' | translate }}</button>
-            <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
-              <li><button type="button" class="dropdown-item" (click)="exportResults('csv')">{{ 'actors.exportAsCsv' | translate }}</button></li>
-              <li><button type="button" class="dropdown-item" (click)="exportResults('xlsx')">{{ 'actors.exportAsExcel' | translate }}</button></li>
-            </ul>
-          </div>
         </div>
         <section id="episode-filters" [hidden]="!filtersOpen" class="mb-3 p-3 rounded border border-secondary">
           <div>
@@ -180,8 +196,16 @@
               <app-result-pagination [total]="shows.length" [pageSize]="pageSize" [page]="page" [showSinglePage]="true" rangeLabel="pagination.shows"
                 (pageChange)="goToPage($event, resultsTop)"></app-result-pagination>
             </ng-template>
-            <div class="mb-2"><ng-container [ngTemplateOutlet]="pager"></ng-container></div>
-            <div class="show-list">
+            @let currentShows = shows | slice:(page - 1) * pageSize:page * pageSize;
+            <div class="d-flex gap-2 flex-wrap align-items-center justify-content-end mb-2">
+              @if (display === 'table' && hasExpandableShows(currentShows)) {
+                <button type="button" class="btn btn-sm btn-outline-light me-auto" (click)="togglePageShows(currentShows)">
+                  {{ (anyShowOpen(currentShows) ? 'audio.collapseAll' : 'audio.expandAll') | translate }}
+                </button>
+              }
+              <ng-container [ngTemplateOutlet]="pager"></ng-container>
+            </div>
+            <div class="show-list" [class.episode-cards]="display === 'cards'">
               <table class="table table-dark align-middle mb-0 show-table">
                 <caption class="visually-hidden">{{ (showExclusions ? 'tvCompleteness.monitoringExclusions' : 'tvCompleteness.tableCaption') | translate }}</caption>
                 <thead>
@@ -194,7 +218,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (show of (shows | slice:(page - 1) * pageSize:page * pageSize); track show.tmdbId + '/' + show.library) {
+                  @for (show of currentShows; track show.tmdbId + '/' + show.library) {
                     @let showIndex = $index;
                     @let key = show.tmdbId + '/' + show.library;
                     @let expandable = !showExclusions || show.seasons.length > 0;

@@ -69,6 +69,21 @@ describe('TV completeness', () => {
     expect(component.visibleShows.length).toBe(2);
   });
 
+  it('expands only the current page and retains the poster in card mode', fakeAsync(() => {
+    const fixture = TestBed.createComponent(TvCompletenessComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+    tick();
+    const first = component.visibleShows.slice(0, 1);
+    component.togglePageShows(first);
+    expect(component.expansion.size).toBe(1);
+    component.display = 'cards';
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.episode-cards .show-open .show-poster, .episode-cards .show-open .show-poster-placeholder')).toBeTruthy();
+    component.togglePageShows(first);
+    expect(component.expansion.size).toBe(0);
+  }));
+
   afterEach(() => localStorage.removeItem(includeSpecialsKey));
 
   it('starts with the last scanned libraries and remembers an empty next-scan selection', fakeAsync(() => {

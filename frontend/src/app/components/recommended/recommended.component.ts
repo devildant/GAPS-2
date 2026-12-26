@@ -1,3 +1,4 @@
+import { confirmationMode } from '../../services/exclusion-confirmations';
 import { collectionName } from '../../i18n/collection-name';
 import { Component, OnInit, OnDestroy, ViewChild, ElementRef, NgZone } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
@@ -1604,12 +1605,16 @@ export class RecommendedComponent implements OnInit, OnDestroy {
       : '';
   }
 
+  private get confirmationMode() {
+    return confirmationMode(this.mediaType === 'movie' ? 'movies' : this.tvProvider);
+  }
+
   toggleIgnore(gap: Gap, event: Event): void {
     event.stopPropagation();
     if (this.groupExclusionSaving || this.pendingGroupExclusion) return;
     if (this.ignoredIds.has(gap.id)) {
       const sharedLibraries = this.sharedRestoreLibraries([gap.id]);
-      if (sharedLibraries.length) {
+      if (sharedLibraries.length || this.confirmationMode === 'always') {
         this.pendingGroupExclusion = {
           name: gap.name, ids: [gap.id], excluded: false, context: this.scanContextKey(),
           library: this.resultLibrary, individualRestore: true, sharedLibraries,
@@ -1629,6 +1634,7 @@ export class RecommendedComponent implements OnInit, OnDestroy {
     }
 
     this.pendingIgnoreGap = gap;
+    if (this.confirmationMode === 'off' && !this.sharedRestoreLibraries([gap.id]).length) this.onIgnoreConfirm();
   }
 
   onIgnoreConfirm(): void {
@@ -1668,6 +1674,17 @@ export class RecommendedComponent implements OnInit, OnDestroy {
     return this.resultView === 'table' ? !toggled : toggled;
   }
 
+  get anyGroupOpen(): boolean {
+    return this.visibleGroups.some(group => this.isGroupOpen(group));
+  }
+
+  togglePageGroups(): void {
+    const collapse = this.anyGroupOpen;
+    for (const group of this.visibleGroups) {
+      if (this.isGroupOpen(group) === collapse) this.toggleGroup(group);
+    }
+  }
+
   toggleGroup(group: GapGroup): void {
     const toggled = this.toggledGroups[this.resultView][this.mediaType];
     if (!toggled.delete(group.name)) toggled.add(group.name);
@@ -1693,6 +1710,7 @@ export class RecommendedComponent implements OnInit, OnDestroy {
         name: this.groupDisplayName(group.name), ids, excluded, context: this.scanContextKey(), library: this.resultLibrary,
         sharedLibraries: excluded ? [] : this.sharedRestoreLibraries(ids),
       };
+      if (this.confirmationMode === 'off' && !this.sharedRestoreLibraries(ids).length) this.onGroupExclusionConfirm();
     }
   }
 

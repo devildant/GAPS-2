@@ -397,7 +397,14 @@
             (pageChange)="tablePage = $event; resultStart.scrollIntoView({ block: 'start' })"></app-result-pagination>
         }
       </ng-template>
-      <div #resultStart class="mb-2"><ng-container [ngTemplateOutlet]="resultPager"></ng-container></div>
+      <div #resultStart class="d-flex gap-2 flex-wrap align-items-center justify-content-end mb-2">
+        @if (resultView === 'table' && !globalTableSort && visibleGroups.length) {
+          <button type="button" class="btn btn-sm btn-outline-light me-auto" (click)="togglePageGroups()">
+            {{ (anyGroupOpen ? 'audio.collapseAll' : 'audio.expandAll') | translate }}
+          </button>
+        }
+        <ng-container [ngTemplateOutlet]="resultPager"></ng-container>
+      </div>
       <ng-template #sortableColumn let-sort let-label="label">
         @let order = tableSortOrder(sort);
         @let columnLabel = label | translate;

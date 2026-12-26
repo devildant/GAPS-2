@@ -1,3 +1,4 @@
+import { confirmationMode } from '../../services/exclusion-confirmations';
 import { collectionName } from '../../i18n/collection-name';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
@@ -158,7 +159,12 @@ export class AudioAnalysisComponent {
 
   requestCollection(key: string, title: string, exclude: boolean): void {
     const rows = this.result?.rows.filter(item => item.collections.some(c => 'collection/' + c.id === key)) ?? [];
-    const libraries = [...new Set(rows.map(item => item.library))].sort().join(', ');
+    const sources = [...new Set(rows.map(item => item.library))];
+    if (confirmationMode('audioMovies') === 'off' && sources.length === 1) {
+      this.applyExclusion(key, exclude);
+      return;
+    }
+    const libraries = sources.sort().join(', ');
     const count = this.i18n.translate(this.resultCountKey('movie', rows.length), { count: rows.length });
     const scope = rows.length ? count + ' · ' + libraries : this.i18n.translate('audio.metadataUnavailable');
     const message = this.i18n.translate(exclude ? 'audio.excludeScope' : 'audio.restoreScope',
@@ -170,7 +176,7 @@ export class AudioAnalysisComponent {
   confirmCollection(): void {
     const action = this.pendingCollection;
     this.pendingCollection = null;
-    if (action) this.setExclusion(action.key, action.exclude);
+    if (action) this.applyExclusion(action.key, action.exclude);
   }
 
   toggleCollection(key: string): void {
@@ -471,7 +477,19 @@ export class AudioAnalysisComponent {
     });
   }
 
-  setExclusion(key: string, excluded: boolean): void {
+  setExclusion(key: string, excluded: boolean, title = ''): void {
+    const view = this.result?.settings.kind === 'tv' ? 'audioShows' : 'audioMovies';
+    if (confirmationMode(view) === 'always') {
+      const name = [this.selectedProfile?.name, title || key].filter(Boolean).join(' · ');
+      this.pendingCollection = { key, exclude: excluded, message: this.i18n.translate(
+        excluded ? 'confirmations.exclude' : 'recommended.confirmRestoreTitle', { name }) };
+      this.collectionDialog().nativeElement.showModal();
+      return;
+    }
+    this.applyExclusion(key, excluded);
+  }
+
+  private applyExclusion(key: string, excluded: boolean): void {
     if (!this.server || this.busy) return;
     const id = this.id;
     this.busy = true;

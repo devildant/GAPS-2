@@ -1,5 +1,6 @@
+import { confirmationMode } from '../../services/exclusion-confirmations';
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -271,6 +272,37 @@ export class TvCompletenessComponent implements OnInit {
     this.showExclusions = show;
   }
 
+  display = this.readDisplay();
+
+  private readDisplay(): string {
+    try { return localStorage.getItem('gaps-episodes-display') === 'cards' ? 'cards' : 'table'; }
+    catch { return 'table'; }
+  }
+
+  setDisplay(mode: string): void {
+    this.display = mode;
+    try { localStorage.setItem('gaps-episodes-display', mode); } catch { /* Optional preference. */ }
+  }
+
+  hasExpandableShows(shows: EpisodeTableShow[]): boolean {
+    return shows.some(show => !this.showExclusions || show.seasons.length > 0);
+  }
+
+  anyShowOpen(shows: EpisodeTableShow[]): boolean {
+    return shows.some(show => (!this.showExclusions || show.seasons.length > 0)
+      && this.expansion.has(show.tmdbId + '/' + show.library));
+  }
+
+  togglePageShows(shows: EpisodeTableShow[]): void {
+    const collapse = this.anyShowOpen(shows);
+    for (const show of shows) {
+      if (this.showExclusions && !show.seasons.length) continue;
+      const key = show.tmdbId + '/' + show.library;
+      if (collapse) this.expansion.delete(key);
+      else this.expansion.set(key, new Set());
+    }
+  }
+
   toggleShow(key: string): void {
     if (!this.expansion.delete(key)) this.expansion.set(key, new Set());
   }
@@ -312,7 +344,31 @@ export class TvCompletenessComponent implements OnInit {
     this.saveExclusion({ tmdbId: show.tmdbId, name: show.name, season, episode }, true);
   }
 
+  pendingAction: { exclusion: EpisodeExclusion; exclude: boolean; message: string } | null = null;
+
   saveExclusion(exclusion: EpisodeExclusion, exclude: boolean): void {
+    if (confirmationMode('episodes') === 'always') {
+      const { season, episode } = exclusion;
+      const scope = season == null ? '' : episode == null
+        ? this.i18n.translate('tvCompleteness.seasonNumber', { number: season }) : this.episodeCode(season, episode);
+      const name = [exclusion.name, scope].filter(Boolean).join(' · ');
+      this.pendingAction = { exclusion, exclude, message: this.i18n.translate(
+        exclude ? 'confirmations.exclude' : 'recommended.confirmRestoreTitle', { name }) };
+      this.confirmDialog().nativeElement.showModal();
+      return;
+    }
+    this.applyExclusion(exclusion, exclude);
+  }
+
+  private readonly confirmDialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
+
+  confirmAction(): void {
+    const action = this.pendingAction;
+    this.pendingAction = null;
+    if (action) this.applyExclusion(action.exclusion, action.exclude);
+  }
+
+  private applyExclusion(exclusion: EpisodeExclusion, exclude: boolean): void {
     if (!this.server || this.saving || this.scanning) return;
     this.saving = true;
     this.error = '';
