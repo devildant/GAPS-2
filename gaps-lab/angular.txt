@@ -106,7 +106,7 @@ components/audio-analysis/audio-analysis.component.ts x2 (click) toggleGroup(gro
 components/audio-analysis/audio-analysis.component.ts x1 (click) togglePageGroups()
 components/audio-analysis/audio-analysis.component.ts x1 (click) toggleSortDirection()
 components/audio-analysis/audio-analysis.component.ts x1 (close) pendingCollection = null
-components/audio-analysis/audio-analysis.component.ts x1 (error) $any($event.target).hidden = true
+components/audio-analysis/audio-analysis.component.ts x1 (error) posterFailed(image, fallback)
 components/audio-analysis/audio-analysis.component.ts x11 (ngModelChange) changeFilters()
 components/audio-analysis/audio-analysis.component.ts x1 (ngModelChange) exclusionPage = 1
 components/audio-analysis/audio-analysis.component.ts x1 (ngModelChange) findLanguages($event)
