@@ -93,6 +93,7 @@ components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(gr
 components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(itemKey(item), true)
 components/audio-analysis/audio-analysis.component.ts x2 (click) setExclusion(rule.key, false)
 components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(season.key, !showExclusions)
+components/audio-analysis/audio-analysis.component.ts x1 (click) setGrouped('standalone')
 components/audio-analysis/audio-analysis.component.ts x1 (click) setGrouped(false)
 components/audio-analysis/audio-analysis.component.ts x1 (click) setGrouped(true)
 components/audio-analysis/audio-analysis.component.ts x1 (click) showExclusions = false
@@ -225,13 +226,13 @@ components/recommended/recommended.component.ts x1 (linkProviderChange) onLinkPr
 components/recommended/recommended.component.ts x2 (load) onPosterLoad($event)
 components/recommended/recommended.component.ts x1 (minRatingChange) onRatingFilterChange()
 components/recommended/recommended.component.ts x1 (minVoteCountChange) onRatingFilterChange()
-components/recommended/recommended.component.ts x2 (ngModelChange) applyFilter()
+components/recommended/recommended.component.ts x3 (ngModelChange) applyFilter()
 components/recommended/recommended.component.ts x1 (ngModelChange) currentPage = 1; prefetchNextPage()
 components/recommended/recommended.component.ts x1 (ngModelChange) onResultFilterChange()
 components/recommended/recommended.component.ts x1 (ngModelChange) selectCustomTvList($event)
 components/recommended/recommended.component.ts x1 (pageChange) tablePage = $event; resultStart.scrollIntoView({ block: 'start' })
 components/recommended/recommended.component.ts x1 (ratingSourceChange) onRatingSourceChange()
-components/recommended/recommended.component.ts x1 (resetFilters) resetMovieFilters()
+components/recommended/recommended.component.ts x1 (resetFilters) mediaType === 'movie' ? resetMovieFilters() : resetSeriesFilters()
 components/recommended/recommended.component.ts x1 (retryImdb) loadImdbRatings(true)
 components/recommended/recommended.component.ts x1 (searchChange) applyFilter()
 components/recommended/recommended.component.ts x1 (showImdbRatingsChange) onRatingPrefsChange()
@@ -244,7 +245,9 @@ components/recommended/recommended.component.ts x1 [(minRating)] minRating
 components/recommended/recommended.component.ts x1 [(minVoteCount)] minVoteCount
 components/recommended/recommended.component.ts x1 [(ngModel)] genreFilter
 components/recommended/recommended.component.ts x1 [(ngModel)] itemFilter
-components/recommended/recommended.component.ts x2 [(ngModel)] resultLibrary
+components/recommended/recommended.component.ts x1 [(ngModel)] resultLibrary
+components/recommended/recommended.component.ts x1 [(ngModel)] seriesGroup
+components/recommended/recommended.component.ts x1 [(ngModel)] seriesYear
 components/recommended/recommended.component.ts x1 [(ratingSource)] ratingSource
 components/recommended/recommended.component.ts x1 [(search)] searchFilter
 components/recommended/recommended.component.ts x1 [(showImdbRatings)] showImdbRatings
@@ -493,7 +496,12 @@ components/tv-completeness/tv-completeness.component.ts x1 (click) exclude(show)
 components/tv-completeness/tv-completeness.component.ts x1 (click) exclude(show, season.number)
 components/tv-completeness/tv-completeness.component.ts x1 (click) exclude(show, season.number, episode.number)
 components/tv-completeness/tv-completeness.component.ts x1 (click) expandable && toggleShow(key)
+components/tv-completeness/tv-completeness.component.ts x1 (click) exportResults('csv')
+components/tv-completeness/tv-completeness.component.ts x1 (click) exportResults('xlsx')
+components/tv-completeness/tv-completeness.component.ts x1 (click) filtersOpen = !filtersOpen
+components/tv-completeness/tv-completeness.component.ts x1 (click) options.descending = !options.descending; page = 1
 components/tv-completeness/tv-completeness.component.ts x1 (click) refresh()
+components/tv-completeness/tv-completeness.component.ts x1 (click) resetFilters()
 components/tv-completeness/tv-completeness.component.ts x1 (click) restore(show)
 components/tv-completeness/tv-completeness.component.ts x1 (click) restore(show, season.number)
 components/tv-completeness/tv-completeness.component.ts x1 (click) restore(show, season.number, episode.number)
@@ -501,9 +509,13 @@ components/tv-completeness/tv-completeness.component.ts x1 (click) row.episodes.
 components/tv-completeness/tv-completeness.component.ts x1 (click) scan()
 components/tv-completeness/tv-completeness.component.ts x1 (click) selectView(view)
 components/tv-completeness/tv-completeness.component.ts x1 (libraryToggle) toggleLibrary($event)
+components/tv-completeness/tv-completeness.component.ts x1 (ngModelChange) options.descending = false; page = 1
+components/tv-completeness/tv-completeness.component.ts x1 (ngModelChange) page = 1
 components/tv-completeness/tv-completeness.component.ts x1 (ngModelChange) showExclusions ? exclusionLibrary = $event : library = $event; page = 1
 components/tv-completeness/tv-completeness.component.ts x1 (ngModelChange) showExclusions ? exclusionQuery = $event : query = $event; page = 1
 components/tv-completeness/tv-completeness.component.ts x1 (pageChange) goToPage($event, resultsTop)
+components/tv-completeness/tv-completeness.component.ts x1 [(ngModel)] options.sort
+components/tv-completeness/tv-completeness.component.ts x1 [(ngModel)] options.year
 components/tv-completeness/tv-completeness.component.ts x1 routerLink /settings
 components/tv-completeness/tv-completeness.component.ts x1 routerLink /settings/schedule
 component index/index.component.ts
