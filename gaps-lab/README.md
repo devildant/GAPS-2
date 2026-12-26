@@ -32,7 +32,8 @@ Les commandes `ui`, `all` et `report` exercent aussi les confirmations et la pag
 
 - Les tests ouvrent les confirmations au clavier en français, vérifient le focus sur « Annuler », puis ferment avec Échap ou un clic extérieur. Ils contrôlent le retour du focus et l’absence de requête de modification des exclusions. Audio films vérifie aussi la jaquette d’une collection filtrée à un seul film.
 - Le scénario `cards` utilise 125 groupes par onglet. Il vérifie le passage de 60 à 120 puis 125 cartes, le bouton « Afficher plus », l’absence de doublons et la synchronisation des deux sélecteurs du tableau.
-- Différence observée après un passage de la page 2 du tableau aux cartes puis au tableau : Films et Séries reviennent à la page 1. Épisodes et Audio conservent la page 2. Le test signale la page obtenue dans le journal. Si cette différence est harmonisée, mettre à jour l’attente dans `card_pagination`.
+- Sur chaque vue, passer de la page 2 du tableau aux cartes puis revenir au tableau doit conserver la page 2, dans les résultats comme dans les exclusions.
+- Audio films compare le format des jaquettes hors collection à celui des collections sur six largeurs, puis exclut et rétablit un film.
 
 ## Comparer deux versions
 

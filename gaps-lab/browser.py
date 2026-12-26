@@ -890,10 +890,48 @@ def check_confirmation(p, name):
     log("OK", name, "confirmations en français, focus, annulation et retour au déclencheur")
 
 
+def standalone_cards(p, name):
+    """Compare standalone movie covers with collection cards at the same width."""
+    expect(p.locator(".page-picker").first).to_be_visible()
+    p.get_by_role("button", name="Cartes", exact=True).first.click()
+    grouping = p.locator(".audio-grouping button")
+    cards = p.locator(".audio-standalone")
+    for width in (320, 390, 575, 576, 768, 1440):
+        p.set_viewport_size(dict(width=width, height=880))
+        grouping.first.click()
+        reference = p.locator(".audio-group-toggle .audio-poster").first
+        expect(reference).to_be_visible()
+        size = reference.evaluate("e => [e.offsetWidth, e.offsetHeight]")
+        grouping.nth(1).click()
+        expect(cards.first).to_be_visible()
+        check(cards.first.locator(".audio-poster").evaluate(
+            "e => [e.offsetWidth, e.offsetHeight]") == size, f"Format de jaquette à {width}px")
+        check(cards.evaluate_all("rows => rows.every(e => e.scrollWidth <= e.clientWidth + 1)"),
+              f"Carte hors collection tronquée à {width}px")
+        expect(cards.first.locator(".audio-status-badge")).to_be_visible()
+        if report and width in (390, 1440):
+            cards.first.evaluate("e => e.scrollIntoView({block:'start'})")
+            images.append((f"{name} / Hors collection / {width}px", p.screenshot(type="jpeg", quality=86)))
+    title = cards.first.locator(".audio-card-info > strong").inner_text()
+    cards.first.locator(".audio-card-action button").click()
+    p.locator("dialog[open] .btn-confirm").click()
+    expect(cards.filter(has_text=title)).to_have_count(0)
+    click_tab(p, "Exclusions")
+    grouping.nth(1).click()
+    excluded = cards.filter(has_text=title)
+    expect(excluded).to_have_count(1)
+    excluded.locator(".audio-card-action button").click()
+    p.locator("dialog[open] .btn-confirm").click()
+    expect(excluded).to_have_count(0)
+    click_tab(p, "Résultats")
+    expect(cards.filter(has_text=title)).to_have_count(1)
+    log("OK", name, "cartes hors collection, exclusion et rétablissement")
+
+
 def card_pagination(p, name):
     """125 independent groups per tab, two automatic loads and keyboard fallback."""
     pagers = p.locator(".page-picker")
-    return_page = "1" if name in ("movies", "tmdb", "tvdb") else "2"
+    return_page = "2"
     cards = p.locator({
         "episodes": ".show-row",
         "audio-movies": ".audio-group-card",
@@ -967,10 +1005,11 @@ def run():
                      "episodes": "episodes", "audio-movies": "sound", "audio-tv": "sound-tv"}
             if "--exports" not in sys.argv:
                 tests.extend((name, test) for name in demos for test in (check_confirmation, card_pagination))
+                tests.append(("audio-movies", standalone_cards))
             for name, test in tests:
                 try:
                     scenario = {tv_audio_demo:"sound-tv",audio_demo:"sound",episodes_demo:"episodes",series_demo:"series",collections_demo: "collections", shared: "shared", history_fr: "history-fr"}.get(test)
-                    if test == check_confirmation:
+                    if test in (check_confirmation, standalone_cards):
                         scenario = demos[name]
                     elif test == card_pagination:
                         scenario = "cards"
