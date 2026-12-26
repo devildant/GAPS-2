@@ -630,9 +630,9 @@ def episodes_demo(p,name):
     expect(rows.first).to_contain_text("Breaking Bad")
     import csv, zipfile
     def export(index):
-        p.locator(".result-filters .dropdown-toggle").click()
+        p.locator(".episode-results .dropdown-toggle").click()
         with p.expect_download() as download:
-            p.locator(".result-filters .dropdown-item").nth(index).click()
+            p.locator(".episode-results .dropdown-item").nth(index).click()
         return download.value.path()
     with open(export(0), encoding="utf-8-sig") as file:
         episodes_export=list(csv.DictReader(file))

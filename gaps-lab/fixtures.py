@@ -90,7 +90,7 @@ def fixture(name, scenario=None):
         from tv_demo import populate
         demo=True
         gaps, ignored=populate(app,provider)
-        ids=range(1,len(gaps)+1)
+        ids={row["tvdbId" if provider == "tvdb" else "tmdbId"] for row in gaps}
     elif demo:
         from collections_demo import populate
         gaps, ignored = populate(app)

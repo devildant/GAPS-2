@@ -76,7 +76,7 @@ components/audio-analysis/audio-analysis.component.ts x1 (click) confirmDelete =
 components/audio-analysis/audio-analysis.component.ts x1 (click) confirmDelete = true
 components/audio-analysis/audio-analysis.component.ts x1 (click) deleteProfile()
 components/audio-analysis/audio-analysis.component.ts x1 (click) editing = !editing; confirmDelete = false
-components/audio-analysis/audio-analysis.component.ts x1 (click) entry.scope === 'collection' ? requestCollection(entry.key, exclusionLabel(entry), false) : setExclusion(entry.key, false)
+components/audio-analysis/audio-analysis.component.ts x1 (click) entry.scope === 'collection' ? requestCollection(entry.key, exclusionLabel(entry), false) : setExclusion(entry.key, false, exclusionLabel(entry))
 components/audio-analysis/audio-analysis.component.ts x1 (click) exportResults('csv')
 components/audio-analysis/audio-analysis.component.ts x1 (click) exportResults('xlsx')
 components/audio-analysis/audio-analysis.component.ts x1 (click) recoverProfiles()
@@ -89,10 +89,10 @@ components/audio-analysis/audio-analysis.component.ts x1 (click) save()
 components/audio-analysis/audio-analysis.component.ts x1 (click) save(true)
 components/audio-analysis/audio-analysis.component.ts x1 (click) setDisplay('cards')
 components/audio-analysis/audio-analysis.component.ts x1 (click) setDisplay('table')
-components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(group.exclusion, !showExclusions)
-components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(itemKey(item), true)
-components/audio-analysis/audio-analysis.component.ts x2 (click) setExclusion(rule.key, false)
-components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(season.key, !showExclusions)
+components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(group.exclusion, !showExclusions, groupTitle(group))
+components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(itemKey(item), true, item.title)
+components/audio-analysis/audio-analysis.component.ts x2 (click) setExclusion(rule.key, false, exclusionLabel(rule))
+components/audio-analysis/audio-analysis.component.ts x1 (click) setExclusion(season.key, !showExclusions, groupTitle(group) + ' · ' + seasonName(season.number))
 components/audio-analysis/audio-analysis.component.ts x1 (click) setGrouped('standalone')
 components/audio-analysis/audio-analysis.component.ts x1 (click) setGrouped(false)
 components/audio-analysis/audio-analysis.component.ts x1 (click) setGrouped(true)
@@ -213,6 +213,7 @@ components/recommended/recommended.component.ts x2 (click) showScanResults()
 components/recommended/recommended.component.ts x1 (click) stopScan()
 components/recommended/recommended.component.ts x2 (click) toggleGroup(group)
 components/recommended/recommended.component.ts x2 (click) toggleIgnore(gap, $event)
+components/recommended/recommended.component.ts x1 (click) togglePageGroups()
 components/recommended/recommended.component.ts x1 (click) toggleTableSort(sort)
 components/recommended/recommended.component.ts x1 (click) unignoreCollection(group, $event)
 components/recommended/recommended.component.ts x1 (confirmed) onFreshScanConfirm()
@@ -439,6 +440,7 @@ components/settings/user-preferences-settings/user-preferences-settings.componen
 components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 (keydown.enter) toggleSection('browsing')
 components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 (keydown.enter) toggleSection('filters')
 components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 (keydown.enter) toggleSection('performance')
+components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] entry.mode
 components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.defaultLibrary
 components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.externalLinkProvider
 components/settings/user-preferences-settings/user-preferences-settings.component.ts x1 [(ngModel)] prefs.hideFutureReleasesByDefault
@@ -490,6 +492,8 @@ components/similar/similar.component.ts x1 [routerLink] ['/settings']
 component components/tv-completeness/tv-completeness.component.ts
 components/tv-completeness/tv-completeness.component.ts x1 (change) setIncludeSpecials(specialsFilter.checked)
 components/tv-completeness/tv-completeness.component.ts x3 (click) $event.stopPropagation()
+components/tv-completeness/tv-completeness.component.ts x1 (click) confirmDialog.close()
+components/tv-completeness/tv-completeness.component.ts x1 (click) confirmDialog.close(); confirmAction()
 components/tv-completeness/tv-completeness.component.ts x1 (click) displayExclusions(false)
 components/tv-completeness/tv-completeness.component.ts x1 (click) displayExclusions(true)
 components/tv-completeness/tv-completeness.component.ts x1 (click) exclude(show)
@@ -508,6 +512,9 @@ components/tv-completeness/tv-completeness.component.ts x1 (click) restore(show,
 components/tv-completeness/tv-completeness.component.ts x1 (click) row.episodes.length && toggleSeason(key, season.number)
 components/tv-completeness/tv-completeness.component.ts x1 (click) scan()
 components/tv-completeness/tv-completeness.component.ts x1 (click) selectView(view)
+components/tv-completeness/tv-completeness.component.ts x1 (click) setDisplay(mode)
+components/tv-completeness/tv-completeness.component.ts x1 (click) togglePageShows(currentShows)
+components/tv-completeness/tv-completeness.component.ts x1 (close) pendingAction = null
 components/tv-completeness/tv-completeness.component.ts x1 (libraryToggle) toggleLibrary($event)
 components/tv-completeness/tv-completeness.component.ts x1 (ngModelChange) options.descending = false; page = 1
 components/tv-completeness/tv-completeness.component.ts x1 (ngModelChange) page = 1
