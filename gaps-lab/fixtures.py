@@ -1,12 +1,15 @@
 """Contrats HTTP du laboratoire. Aucun transfert vers un service distant."""
 
+from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 from app.frontend import serve_frontend
 from flask import Flask, abort, jsonify, request
 
 ROOT = Path(__file__).resolve().parents[1]
 STAMP = "2026-01-02T10:00:00Z"
+LAB_NOW = datetime.fromisoformat(STAMP)
 PAGES = {
     "movies": "/recommended",
     "tmdb": "/recommended?type=tv&latest=1",
@@ -53,7 +56,9 @@ def fixture(name, scenario=None):
         sc._app=SimpleNamespace(plex_service=fake,tv_completeness_service=Mock(),notification_service=Mock())
         sc._app.tv_completeness_service.run_scheduled.return_value=({'incompleteCount':0,'checkedCount':1,'uncheckedCount':1},None)
         backend.plex_service.get_active_server=fake.get_active_server
-        sc._run_for_connection(sc._run_episode_scan, ['Séries','Anime'],'plex')
+        with patch("app.services.schedule_service.datetime", wraps=datetime) as clock:
+            clock.now.return_value = LAB_NOW
+            sc._run_for_connection(sc._run_episode_scan, ['Séries','Anime'],'plex')
         sc._app=backend
         assert backend.test_client().get('/api/schedule').get_json()['run_history'][0]['status']=='partial'
     tv = name in ("tmdb", "tvdb", "episodes", "audio-tv")
@@ -223,6 +228,12 @@ def fixture(name, scenario=None):
                 "tvdb/config",
             )
         ):
+            if key == "updates/develop":
+                # Keep the real monotonic clock for cache expiration.
+                import time
+                with patch("app.blueprints.updates.time", wraps=time) as clock:
+                    clock.time.return_value = LAB_NOW.timestamp()
+                    return backend.test_client().get("/api/" + key)
             return backend.test_client().get("/api/" + key)
         if (
             name.startswith("settings/")

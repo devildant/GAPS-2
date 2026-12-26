@@ -8,7 +8,7 @@ import threading
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 
-from fixtures import MORE, PAGES, SETTINGS, fixture
+from fixtures import LAB_NOW, MORE, PAGES, SETTINGS, fixture
 from offline import loopback_only
 from playwright.sync_api import expect, sync_playwright
 from werkzeug.serving import make_server
@@ -49,6 +49,7 @@ def visit(browser, name, scenario=None, *, touch=False):
         has_touch=touch,
         viewport={"width": 1440, "height": 920},
         locale="en-US",
+        timezone_id="Europe/Paris",
         service_workers="block",
         bypass_csp=(name == "about"),
         reduced_motion="reduce",
@@ -88,6 +89,9 @@ def visit(browser, name, scenario=None, *, touch=False):
             "response",
             lambda r: problems.append((r.status, urlsplit(r.url).path)) if r.status >= 400 else None,
         )
+        # A frozen Date.now() prevents RxJS debounceTime from completing on search pages.
+        if name in ("dashboard", "settings/schedule", "settings/updates"):
+            p.clock.set_fixed_time(LAB_NOW)
         p.add_init_script(storage)
         p.goto(base + PAGES[name])
         p.wait_for_function("""() => [...document.styleSheets].some(s =>
@@ -102,6 +106,24 @@ def visit(browser, name, scenario=None, *, touch=False):
         thread.join()
 
 
+def wait_for_render(p):
+    # Wait for the visible posters only. Off-screen images can be lazy-loaded.
+    p.evaluate("""async () => {
+        await document.fonts.ready;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await Promise.all([...document.images].filter(img => {
+            const box = img.getBoundingClientRect();
+            return img.currentSrc && box.width && box.height && box.bottom > 0 && box.top < innerHeight;
+        }).map(img => img.decode()));
+    }""")
+
+
+def snapshot(p, **options):
+    wait_for_render(p)
+    options.setdefault("animations", "disabled")
+    return p.screenshot(**options)
+
+
 def capture(p, name, label):
     for w in widths:
         p.set_viewport_size(dict(width=w, height=820))
@@ -113,7 +135,7 @@ def capture(p, name, label):
             images.append(
                 (
                     f"{name} / {label} / {w}px",
-                    p.screenshot(type="jpeg", quality=78, animations="disabled"),
+                    snapshot(p, type="jpeg", quality=78, animations="disabled"),
                 )
             )
     log("OK", name, label, "largeurs", widths)
@@ -231,7 +253,7 @@ def dashboard(p, name):
         check(p.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), "dashboard trop large")
         if report and w in (390, 1440):
             images.append(
-                (f"{name} / {w}px", p.screenshot(type="jpeg", quality=78, animations="disabled"))
+                (f"{name} / {w}px", snapshot(p, type="jpeg", quality=78, animations="disabled"))
             )
         if w < 768:
             toggle = p.locator(".nav-toggle")
@@ -270,7 +292,7 @@ def navigation(p, name, lang="fr"):
         if width >= 768:
             check(len({item["top"] for item in metrics}) == 1, f"Menu sur plusieurs lignes ({lang}, {width}px)")
         if report and width in (390, 768, 1440):
-            images.append((f"{name} / Menu {lang} / {width}px", p.screenshot(
+            images.append((f"{name} / Menu {lang} / {width}px", snapshot(p,
                 type="jpeg", quality=90, animations="disabled",
                 clip=dict(x=0, y=0, width=width, height=465 if width < 768 else 160))))
         if width < 768:
@@ -370,7 +392,7 @@ def extra(p, name):
             raise AssertionError(f"débordement horizontal de {diff}px à {w}px {problem}")
         if w in (390, 1440) and report:
             images.append(
-                (f"{name} / {w}px", p.screenshot(type="jpeg", quality=78, animations="disabled"))
+                (f"{name} / {w}px", snapshot(p, type="jpeg", quality=78, animations="disabled"))
             )
     if name.startswith("settings/"):
         p.set_viewport_size(dict(width=390, height=812))
@@ -483,7 +505,7 @@ def history_fr(p, name):
         if diff > 1:
             issue("historique-mobile", f"Tableau FR à {w}px, défilement interne de {diff}px")
         if report and w in (320, 390, 1440):
-            images.append((f"Historique planifié FR / {w}px", p.screenshot(type="jpeg", quality=78, animations="disabled")))
+            images.append((f"Historique planifié FR / {w}px", snapshot(p, type="jpeg", quality=78, animations="disabled")))
     log("OK", name, "avertissement en français et mesure du tableau")
 
 
@@ -511,7 +533,7 @@ def tv_audio_demo(p,name):
                 indent=episodes.first.evaluate("row=>row.querySelector('strong').getBoundingClientRect().left-row.getBoundingClientRect().left")
                 check(indent>=30,f"{label} {width} retrait épisode {indent}")
             if report and width in (320,390,768,1440):
-                images.append((f"{name} / {label} / {width}px",p.screenshot(type="jpeg",quality=90,animations="disabled")))
+                images.append((f"{name} / {label} / {width}px",snapshot(p, type="jpeg",quality=90,animations="disabled")))
     expect(shows.first).to_contain_text("Breaking Bad")
     shows.first.locator(".audio-group-toggle").press("Enter")
     expect(seasons.first.locator(".audio-status-badge")).to_have_text("Problèmes")
@@ -538,7 +560,7 @@ def tv_audio_demo(p,name):
     expect(pagers.first).to_have_value("2")
     if report:
         pagers.last.evaluate("e=>e.closest('nav').scrollIntoView({block:'end'})")
-        images.append(("audio-tv / Fin / 1440px",p.screenshot(type="jpeg",quality=90,animations="disabled")))
+        images.append(("audio-tv / Fin / 1440px",snapshot(p, type="jpeg",quality=90,animations="disabled")))
     click_tab(p,"Exclusions")
     expect(pagers.first).to_be_disabled()
     expect(pagers.last).to_be_disabled()
@@ -599,7 +621,7 @@ def audio_demo(p,name):
             bad=p.locator(".audio-table-wrap,.audio-collection-heading,.audio-movies .btn,.audio-row-actions,.audio-results-toolbar,.audio-table-title,.audio-group-toggle,.audio-unavailable").evaluate_all("aa=>aa.filter(e=>e.clientWidth && e.scrollWidth>e.clientWidth+1).map(e=>[e.className,e.scrollWidth,e.clientWidth]).slice(0,4)")
             check(not bad,f"{label} {width} {bad}")
             if report and width in (320,390,768,1440):
-                images.append((f"{name} / {label} / {width}px",p.screenshot(type="jpeg",quality=90,animations="disabled")))
+                images.append((f"{name} / {label} / {width}px",snapshot(p, type="jpeg",quality=90,animations="disabled")))
     snap("Collections")
     heads.first.locator(".audio-group-toggle").press("Enter")
     expect(heads.first.locator(".audio-group-toggle")).to_have_attribute("aria-expanded","false")
@@ -624,7 +646,7 @@ def audio_demo(p,name):
     expect(pagers.first).to_have_value("2")
     if report:
         pagers.last.evaluate("e=>e.closest('nav').scrollIntoView({block:'end'})")
-        images.append(("audio-movies / Fin / 1440px",p.screenshot(type="jpeg",quality=90,animations="disabled")))
+        images.append(("audio-movies / Fin / 1440px",snapshot(p, type="jpeg",quality=90,animations="disabled")))
     click_tab(p,"Exclusions")
     expect(pagers.first).to_be_disabled()
     expect(movies).to_have_count(6)
@@ -706,7 +728,7 @@ def episodes_demo(p,name):
                     status=p.locator(".season-episodes tr").first.locator("td:first-child span:not(.episode-number):visible,td:nth-child(3):visible span")
                     check(status.count()==1 and status.evaluate("e=>e.getClientRects().length===1"),f"{label} {width} statut coupé")
             if report and width in (320,390,576,767,768,1440):
-                images.append((f"episodes / {label} / {width}px",p.screenshot(type="jpeg",quality=90,animations="disabled")))
+                images.append((f"episodes / {label} / {width}px",snapshot(p, type="jpeg",quality=90,animations="disabled")))
     rows.first.locator(".show-toggle").press("Enter")
     p.locator(".season-toggle").first.press("Space")
     expect(p.locator(".episode-number").first).to_have_text("S01E02")
@@ -723,7 +745,7 @@ def episodes_demo(p,name):
     expect(rows).to_have_count(5)
     if report:
         pagers.last.evaluate("e=>e.closest('nav').scrollIntoView({block:'end'})")
-        images.append(("episodes / Fin / 1440px",p.screenshot(type="jpeg",quality=90,animations="disabled")))
+        images.append(("episodes / Fin / 1440px",snapshot(p, type="jpeg",quality=90,animations="disabled")))
     click_tab(p,"Exclusions")
     expect(rows).to_have_count(3)
     expect(pagers.last).to_be_disabled()
@@ -789,7 +811,7 @@ def series_demo(p,name):
             bad=p.locator(".result-table-wrap,.result-row-actions,.result-section,.collection-table-toggle,.result-row-title,.collection-ignore-btn").evaluate_all("aa=>aa.filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>[e.className,e.scrollWidth,e.clientWidth]).slice(0,4)")
             check(not bad,f"{label} {width} {bad}")
             if report and width in (320,390,768,1440):
-                images.append((f"{name} / {label} / {width}px",p.screenshot(type="jpeg",quality=90,animations="disabled")))
+                images.append((f"{name} / {label} / {width}px",snapshot(p, type="jpeg",quality=90,animations="disabled")))
     capture_demo("Séries")
     sections.first.locator(".collection-ignore-btn").click()
     expect(p.locator(".modal-message")).to_contain_text("Breaking Bad")
@@ -798,7 +820,7 @@ def series_demo(p,name):
     expect(pagers.first).to_have_value("2")
     if report:
         pagers.last.evaluate("e=>e.closest('nav').scrollIntoView({block:'end'})")
-        images.append((f"{name} / Fin / 1440px",p.screenshot(type="jpeg",quality=90,animations="disabled")))
+        images.append((f"{name} / Fin / 1440px",snapshot(p, type="jpeg",quality=90,animations="disabled")))
     pagers.first.select_option("1")
     click_tab(p,"Exclusions")
     expect(links).to_have_count(3)
@@ -836,7 +858,7 @@ def collections_demo(p, name):
             bad=p.locator(".result-table-wrap,.result-row-actions,.result-section,.collection-table-toggle,.result-row-title,.collection-ignore-btn").evaluate_all("aa=>aa.filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>[e.className,e.scrollWidth,e.clientWidth]).slice(0,4)")
             check(not bad,f"{label} {width} {bad}")
             if report and width in (320,390,768,1440):
-                images.append((f"movies / {label} / {width}px",p.screenshot(type="jpeg",quality=90,animations="disabled")))
+                images.append((f"movies / {label} / {width}px",snapshot(p, type="jpeg",quality=90,animations="disabled")))
     capture_demo("Collections")
     toggles=p.locator(".collection-table-toggle")
     toggles.first.press("Enter")
@@ -853,7 +875,7 @@ def collections_demo(p, name):
     expect(sections.first).to_contain_text("8 titres")
     if report:
         pagers.last.evaluate("e=>e.closest('nav').scrollIntoView({block:'end'})")
-        images.append(("movies / Fin / 1440px",p.screenshot(type="jpeg",quality=90,animations="disabled")))
+        images.append(("movies / Fin / 1440px",snapshot(p, type="jpeg",quality=90,animations="disabled")))
     pagers.first.select_option("1")
     click_tab(p,"Exclusions")
     expect(sections.first).to_contain_text("Alien")
@@ -903,7 +925,7 @@ def check_confirmation(p, name):
                 expect(cancel).to_be_focused()
                 check(dialog.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), "Confirmation tronquée")
                 if report and not excluded and mode == "Tableau" and width == 390:
-                    images.append((f"{name} / Confirmation / 390px", p.screenshot(type="jpeg", quality=86)))
+                    images.append((f"{name} / Confirmation / 390px", snapshot(p, type="jpeg", quality=86)))
                 p.keyboard.press("Tab")
                 expect(dialog.locator(".btn-confirm")).to_be_focused()
                 if width == 390:
@@ -948,6 +970,8 @@ def check_select_width(locator, context):
 
 def control_snapshot(locator, label):
     if report:
+        locator.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
+        wait_for_render(locator.page)
         images.append((label, locator.screenshot(type="jpeg", quality=90, animations="disabled")))
 
 
@@ -1031,14 +1055,17 @@ def season_actions(p, name):
                 }"""), label)
                 if width in (320, 390):
                     control_snapshot(row, label)
-                    state = toggle.get_attribute("aria-expanded")
-                    button.tap()
-                    dialog = p.locator("dialog[open]")
-                    expect(dialog).to_be_visible()
-                    p.keyboard.press("Escape")
-                    expect(dialog).to_be_hidden()
-                    expect(toggle).to_have_attribute("aria-expanded", state)
-                    expect(button).to_have_text(action)
+            # Keep touch focus and hover from the previous width out of the snapshots.
+            for width in (320, 390):
+                p.set_viewport_size(dict(width=width, height=820))
+                state = toggle.get_attribute("aria-expanded")
+                button.tap()
+                dialog = p.locator("dialog[open]")
+                expect(dialog).to_be_visible()
+                p.keyboard.press("Escape")
+                expect(dialog).to_be_hidden()
+                expect(toggle).to_have_attribute("aria-expanded", state)
+                expect(button).to_have_text(action)
     log("OK", name, "actions de saison, lisibilité et annulation tactile")
 
 
@@ -1055,7 +1082,7 @@ def reset_controls(p, name):
         expect(reset).to_have_css("font-size", "16px")
         expect(reset).to_have_css("height", "38px")
         if report and width == 390:
-            images.append((f"{name} / Réinitialiser / {width}px", p.screenshot(type="jpeg", quality=86)))
+            images.append((f"{name} / Réinitialiser / {width}px", snapshot(p, type="jpeg", quality=86)))
         reset.click()
         expect(query).to_have_value("")
     log("OK", name, "réinitialisation et style sur 3 largeurs")
@@ -1103,7 +1130,7 @@ def audio_touch_cards(p, name):
                 })"""), context + " action tactile tronquée ou décentrée")
                 if report and width == 427:
                     actions.first.evaluate("e => e.scrollIntoView({block:'center'})")
-                    images.append((context, p.screenshot(type="jpeg", quality=86)))
+                    images.append((context, snapshot(p, type="jpeg", quality=86)))
     log("OK", name, "cartes et actions tactiles sur 7 largeurs")
 
 
@@ -1128,7 +1155,7 @@ def standalone_cards(p, name):
         expect(cards.first.locator(".audio-status-badge")).to_be_visible()
         if report and width in (390, 1440):
             cards.first.evaluate("e => e.scrollIntoView({block:'start'})")
-            images.append((f"{name} / Hors collection / {width}px", p.screenshot(type="jpeg", quality=86)))
+            images.append((f"{name} / Hors collection / {width}px", snapshot(p, type="jpeg", quality=86)))
     title = cards.first.locator(".audio-card-info > strong").inner_text()
     cards.first.locator(".audio-card-action button").click()
     p.locator("dialog[open] .btn-confirm").click()
@@ -1185,7 +1212,7 @@ def card_pagination(p, name):
         check(p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Cartes hors écran")
         if report:
             cards.last.scroll_into_view_if_needed()
-            images.append((f"{name} / Carte 125 / {width}px", p.screenshot(type="jpeg", quality=84)))
+            images.append((f"{name} / Carte 125 / {width}px", snapshot(p, type="jpeg", quality=84)))
         p.get_by_role("button", name="Tableau", exact=True).first.click()
         expect(pagers).to_have_count(2)
         expect(pagers.first).to_have_value(return_page)
@@ -1202,7 +1229,8 @@ def run():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(
             executable_path=os.getenv("LAB_CHROME", "/usr/bin/chromium"),
-            args=["--no-sandbox", "--disable-gpu", "--disable-background-networking"],
+            args=["--no-sandbox", "--disable-gpu", "--disable-background-networking",
+                  "--disable-partial-raster", "--run-all-compositor-stages-before-draw"],
         )
         try:
             tests = [(name, pagination) for name in PAGES if name != "dashboard" and name not in MORE]
