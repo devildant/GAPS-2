@@ -926,6 +926,122 @@ def check_confirmation(p, name):
     log("OK", name, "confirmations en français, focus, annulation et retour au déclencheur")
 
 
+CONTROL_WIDTHS = (320, 375, 390, 427, 575, 576, 767, 768, 900, 1024, 1280, 1440, 1920)
+
+
+def check_select_width(locator, context):
+    """Measure the selected text with the rendered font, excluding the arrow padding."""
+    failure = locator.evaluate("""async el => {
+        await document.fonts.ready;
+        const css = getComputedStyle(el);
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.font = css.font;
+        const label = el.selectedOptions[0]?.text.trim();
+        const available = el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+        const bounds = el.getBoundingClientRect();
+        if (bounds.left < -1 || bounds.right > innerWidth + 1 ||
+            document.documentElement.scrollWidth > innerWidth + 1) return 'débordement horizontal';
+        if (!label || ctx.measureText(label).width > available + 1) return 'libellé tronqué : ' + label;
+    }""")
+    check(not failure, f"{context} : {failure}")
+
+
+def control_snapshot(locator, label):
+    if report:
+        images.append((label, locator.screenshot(type="jpeg", quality=90, animations="disabled")))
+
+
+def library_filters(p, name):
+    expect(p.locator(".page-picker").first).to_be_visible()
+    library = p.locator("#audio-result-library, #recLibrary, #episode-library")
+    for tab in ("Résultats", "Exclusions"):
+        if tab == "Exclusions":
+            click_tab(p, tab)
+        if not library.is_visible():
+            p.locator("button.rating-filter-button[aria-expanded=false], "
+                      "button[aria-controls=audio-advanced-filters][aria-expanded=false]").first.click()
+        expect(library).to_be_visible()
+        expect(library.locator("option:checked")).to_have_text("Toutes")
+        for width in CONTROL_WIDTHS:
+            p.set_viewport_size(dict(width=width, height=820))
+            label = f"{name} / Bibliothèque {tab} / {width}px"
+            check_select_width(library, label)
+            if width == 320:
+                control_snapshot(library.locator(".."), label)
+        p.set_viewport_size(dict(width=390, height=820))
+        expect(library.locator("option").nth(1)).to_be_attached()
+        library.select_option(index=1)
+        expect(library).to_have_attribute("title", library.locator("option:checked").inner_text())
+        library.select_option(value="")
+        expect(library).to_have_attribute("title", "Toutes les bibliothèques analysées")
+    log("OK", name, "bibliothèques, sélection et retour à Toutes")
+
+
+def dropdown_options(p, name):
+    expect(p.locator(".page-picker").first).to_be_visible()
+    audio = name.startswith("audio-")
+    selectors = ("#audio-view", "#audio-sort") if audio else (".result-sort",)
+    count = 0
+    for width in (*CONTROL_WIDTHS, 360, 361, 420, 421):
+        p.set_viewport_size(dict(width=width, height=820))
+        for selector in (*selectors, "#audio-profile") if audio else selectors:
+            field = p.locator(selector)
+            label = f"{name} / {selector} / {width}px"
+            check_select_width(field, label)
+            if width == 320 and selector != "#audio-view":
+                control_snapshot(field.locator(".."), label)
+    p.set_viewport_size(dict(width=320, height=820))
+    for selector in selectors:
+        field = p.locator(selector)
+        options = field.locator("option:not(:disabled)").evaluate_all("aa => aa.map(o => o.value)")
+        check(bool(options), f"{name} {selector} vide")
+        for value in options:
+            field.select_option(value=value)
+            expect(field).to_have_value(value)
+            check_select_width(field, f"{name} {selector} {value} à 320px")
+            count += 1
+    log("OK", name, count, "options de tri et d’affichage")
+
+
+def season_actions(p, name):
+    expect(p.locator(".page-picker").first).to_be_visible()
+    for tab, action in (("Résultats", "Exclure la saison"), ("Exclusions", "Rétablir la saison")):
+        if tab == "Exclusions":
+            click_tab(p, tab)
+        for mode in ("Tableau", "Cartes"):
+            p.get_by_role("button", name=mode, exact=True).first.click()
+            group = p.locator(".audio-group-toggle").first
+            if group.get_attribute("aria-expanded") == "false":
+                group.click()
+            row = p.locator(".audio-season-row:has(td button)").first
+            button = row.locator("td button")
+            toggle = row.locator(".audio-season-toggle")
+            expect(button).to_have_text(action)
+            for width in (320, 375, 390, 427, 480, 575, 576, 767, 768, 900, 991, 992, 1440):
+                p.set_viewport_size(dict(width=width, height=820))
+                label = f"{name} / {mode} {action} / {width}px"
+                check(button.evaluate("""b => {
+                    const range = document.createRange();
+                    range.selectNodeContents(b);
+                    const th = b.closest('tr').querySelector('th').getBoundingClientRect();
+                    const box = b.getBoundingClientRect();
+                    return range.getClientRects().length === 1 && b.scrollWidth <= b.clientWidth + 1
+                        && (th.right <= box.left + 1 || th.bottom <= box.top + 1)
+                        && box.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
+                }"""), label)
+                if width in (320, 390):
+                    control_snapshot(row, label)
+                    state = toggle.get_attribute("aria-expanded")
+                    button.tap()
+                    dialog = p.locator("dialog[open]")
+                    expect(dialog).to_be_visible()
+                    p.keyboard.press("Escape")
+                    expect(dialog).to_be_hidden()
+                    expect(toggle).to_have_attribute("aria-expanded", state)
+                    expect(button).to_have_text(action)
+    log("OK", name, "actions de saison, lisibilité et annulation tactile")
+
+
 def reset_controls(p, name):
     query = p.locator("input[type=search]:visible,input[type=text]:visible").first
     reset = p.locator(".reset-filters:visible").first
@@ -1108,18 +1224,20 @@ def run():
             if "--exports" not in sys.argv:
                 tests.extend((name, test) for name in demos for test in (check_confirmation, card_pagination))
                 tests.append(("audio-movies", standalone_cards))
-                tests.extend((name, reset_controls) for name in demos)
+                tests.extend((name, case) for name in demos for case in (reset_controls, library_filters, dropdown_options))
+                tests.append(("audio-tv", season_actions))
                 tests.extend((name, audio_touch_cards) for name in ("audio-movies", "audio-tv"))
             for name, test in tests:
                 try:
                     scenario = {tv_audio_demo:"sound-tv",audio_demo:"sound",episodes_demo:"episodes",series_demo:"series",collections_demo: "collections", shared: "shared", history_fr: "history-fr"}.get(test)
                     if test == navigation:
                         scenario = "history-fr"
-                    elif test in (check_confirmation, standalone_cards, reset_controls, audio_touch_cards):
+                    elif test in (check_confirmation, standalone_cards, reset_controls, audio_touch_cards,
+                                  library_filters, dropdown_options, season_actions):
                         scenario = demos[name]
                     elif test == card_pagination:
                         scenario = "cards"
-                    with visit(browser, name, scenario, touch=test == audio_touch_cards) as p:
+                    with visit(browser, name, scenario, touch=test in (audio_touch_cards, season_actions)) as p:
                         test(p, name)
                         if test == dashboard:
                             navigation(p, name, "en")
