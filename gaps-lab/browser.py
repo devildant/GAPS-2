@@ -404,6 +404,18 @@ def extra(p, name):
     log("OK", name, "interaction et affichage")
 
 
+def check_sort_spacing(p, name):
+    arrow = p.locator("button.result-direction").first
+    filters = p.locator("button.rating-filter-button").first
+    a, b = arrow.bounding_box(), filters.bounding_box()
+    label = f"{name} / {p.viewport_size['width']}px"
+    check(a and b, f"{label} missing sort or filter button")
+    check(
+        a["x"] + a["width"] <= b["x"] or a["y"] + a["height"] <= b["y"],
+        f"{label} sort direction overlaps filters",
+    )
+
+
 def exports_and_sort(p, name):
     import csv
     import xml.etree.ElementTree as ET
@@ -435,6 +447,7 @@ def exports_and_sort(p, name):
     field = p.locator("select.result-sort").first
     field.select_option("year")
     arrow = p.locator("button.result-direction").first
+    check_sort_spacing(p, name)
     for _ in range(2):
         descending = arrow.inner_text().strip() == "↓"
         years = [2020 - int(t[:3]) % 20 for t in links.all_inner_texts()]
@@ -1008,6 +1021,8 @@ def dropdown_options(p, name):
     count = 0
     for width in (*CONTROL_WIDTHS, 360, 361, 420, 421):
         p.set_viewport_size(dict(width=width, height=820))
+        if name in ("movies", "tmdb", "tvdb"):
+            check_sort_spacing(p, name)
         for selector in (*selectors, "#audio-profile") if audio else selectors:
             field = p.locator(selector)
             label = f"{name} / {selector} / {width}px"
