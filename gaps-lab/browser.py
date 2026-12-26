@@ -244,6 +244,41 @@ def dashboard(p, name):
         issue(174, "avertissement absent pour un scan partiel")
 
 
+def navigation(p, name, lang="fr"):
+    """Keep translated labels intact on both sides of the mobile breakpoint."""
+    expect(p.locator("html")).to_have_attribute("lang", lang)
+    title = {"fr": "Tableau de bord", "en": "Dashboard"}[lang]
+    links = p.locator("#primary-navigation .nav-link")
+    toggle = p.locator(".nav-toggle")
+    expect(links.first).to_have_text(title)
+    for width in (320, 375, 390, 767, 768, 769, 900, 1024, 1280, 1440, 1920):
+        p.set_viewport_size(dict(width=width, height=760))
+        if width < 768:
+            toggle.click()
+        else:
+            expect(toggle).not_to_be_visible()
+        expect(links.first).to_be_visible()
+        metrics = links.evaluate_all("""links => links.map(link => {
+            const label = link.querySelector('span');
+            const rect = link.getBoundingClientRect();
+            return {top: rect.top, fits: rect.left >= 0 && rect.right <= innerWidth &&
+                link.scrollWidth <= link.clientWidth + 1 &&
+                label.offsetHeight <= parseFloat(getComputedStyle(label).lineHeight) + 1};
+        })""")
+        check(all(item["fits"] for item in metrics), f"Libellé de navigation tronqué ({lang}, {width}px)")
+        if width >= 768:
+            check(len({item["top"] for item in metrics}) == 1, f"Menu sur plusieurs lignes ({lang}, {width}px)")
+        if report and width in (390, 768, 1440):
+            images.append((f"{name} / Menu {lang} / {width}px", p.screenshot(
+                type="jpeg", quality=90, animations="disabled",
+                clip=dict(x=0, y=0, width=width, height=465 if width < 768 else 160))))
+        if width < 768:
+            p.keyboard.press("Escape")
+            expect(links.first).not_to_be_visible()
+            expect(toggle).to_be_focused()
+    log("OK", name, "navigation", lang, "11 largeurs")
+
+
 def extra(p, name):
     if name == "actors":
         p.locator("#actorSearch").fill("Camille")
@@ -994,6 +1029,7 @@ def run():
             tests += [(name, shared) for name in ("movies", "tvdb", "tmdb")]
             tests.append(("settings/schedule", history_fr))
             tests.append(("dashboard", dashboard))
+            tests.append(("dashboard", navigation))
             tests += [(name, extra) for name in MORE]
             if "--exports" in sys.argv:
                 tests = [case for case in tests if case[1] == exports_and_sort]
@@ -1009,12 +1045,16 @@ def run():
             for name, test in tests:
                 try:
                     scenario = {tv_audio_demo:"sound-tv",audio_demo:"sound",episodes_demo:"episodes",series_demo:"series",collections_demo: "collections", shared: "shared", history_fr: "history-fr"}.get(test)
-                    if test in (check_confirmation, standalone_cards):
+                    if test == navigation:
+                        scenario = "history-fr"
+                    elif test in (check_confirmation, standalone_cards):
                         scenario = demos[name]
                     elif test == card_pagination:
                         scenario = "cards"
                     with visit(browser, name, scenario) as p:
                         test(p, name)
+                        if test == dashboard:
+                            navigation(p, name, "en")
                 except Exception as e:
                     errors.append(f"{name} / {test.__name__} : {str(e)[:380]}")
                     log("ECHEC", errors[-1])
