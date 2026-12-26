@@ -144,9 +144,11 @@ def pagination(p, name):
     if name == "episodes":
         specials = p.locator("#include-specials")
         expect(specials).not_to_be_checked()
+        p.locator(".rating-filter-button").click()
         specials.check()
         p.reload()
         expect(specials).to_be_checked()
+        p.locator(".rating-filter-button").click()
         specials.uncheck()
     if rec:
         links = p.locator(".table-movie-link")
@@ -196,7 +198,7 @@ def pagination(p, name):
 
 
 def filter_check(p, name):
-    if name=="movies": p.locator(".rating-filter-button").click()
+    p.locator(".rating-filter-button").click()
     select = p.locator("select.result-library")
     label = "Films" if name == "movies" else "Séries"
     select.select_option(label=label)
@@ -407,7 +409,7 @@ def shared(p, name):
     expect(links).to_have_count(50)
     p.locator(".page-picker").first.select_option("2")
     expect(p.locator("body")).to_contain_text("Library information unavailable")
-    if name=="movies": p.locator(".rating-filter-button").click()
+    p.locator(".rating-filter-button").click()
     p.locator("select.result-library").select_option(label=first)
     p.locator(".page-picker").first.select_option("1")
     expect(links).to_have_count(50)
@@ -475,6 +477,7 @@ def tv_audio_demo(p,name):
                 images.append((f"{name} / {label} / {width}px",p.screenshot(type="jpeg",quality=90,animations="disabled")))
     expect(shows.first).to_contain_text("Breaking Bad")
     shows.first.locator(".audio-group-toggle").press("Enter")
+    expect(seasons.first.locator(".audio-status-badge")).to_have_text("Problèmes")
     seasons.first.locator(".audio-season-toggle").press("Space")
     expect(episodes).to_have_count(2)
     expect(episodes.first).to_contain_text("Conforme")
@@ -568,6 +571,15 @@ def audio_demo(p,name):
     heads.nth(1).locator(".btn-outline-warning").click()
     expect(p.locator("dialog[open]")).to_contain_text("Films animés")
     p.keyboard.press("Escape")
+    expect(heads).to_have_count(4)
+    expect(movies.filter(has_text="Spotlight")).to_have_count(0)
+    expect(pagers.first).to_be_disabled()
+    p.locator(".audio-grouping button").nth(1).click()
+    expect(movies).to_have_count(50)
+    expect(movies.filter(has_text="Spotlight")).to_have_count(1)
+    expect(pagers.first).to_be_disabled()
+    p.locator(".audio-grouping button").last.click()
+    expect(movies.filter(has_text="Spotlight")).to_have_count(1)
     pagers.last.select_option("2")
     expect(pagers.first).to_have_value("2")
     if report:
@@ -616,6 +628,29 @@ def episodes_demo(p,name):
     expect(rows).to_have_count(50)
     expect(pagers).to_have_count(2)
     expect(rows.first).to_contain_text("Breaking Bad")
+    import csv, zipfile
+    def export(index):
+        p.locator(".result-filters .dropdown-toggle").click()
+        with p.expect_download() as download:
+            p.locator(".result-filters .dropdown-item").nth(index).click()
+        return download.value.path()
+    with open(export(0), encoding="utf-8-sig") as file:
+        episodes_export=list(csv.DictReader(file))
+    check(len(episodes_export)==56, "export CSV incomplet")
+    with zipfile.ZipFile(export(1)) as workbook:
+        check(workbook.read("xl/worksheets/sheet1.xml").count(b"<row ")==57, "export Excel incomplet")
+    p.locator(".rating-filter-button").click()
+    p.locator("#episode-sort").select_option("episodes")
+    p.locator(".episode-sort button").click()
+    p.locator("#episode-year").select_option("2008")
+    expect(rows).to_have_count(1)
+    with open(export(0), encoding="utf-8-sig") as file:
+        filtered=list(csv.DictReader(file))
+    check(len(filtered)==2 and all(r["Year"]=="2008" for r in filtered), "filtre export épisodes")
+    p.locator(".reset-filters").click()
+    p.locator("#episode-sort").select_option("default")
+    p.locator(".rating-filter-button").click()
+    expect(rows).to_have_count(50)
     def snap(label):
         for width in (320,375,390,575,576,767,768,900,991,992,1024,1280,1440,1920):
             p.set_viewport_size(dict(width=width,height=1000))
@@ -673,6 +708,7 @@ def episodes_demo(p,name):
     expect(pagers.last).to_have_value("2")
     pagers.first.select_option("1")
     expect(pagers.last).to_have_value("1")
+    p.locator(".rating-filter-button").click()
     p.locator("#include-specials").check()
     rows.nth(1).locator(".show-toggle").click()
     expect(p.locator(".season-toggle")).to_have_count(3)
@@ -682,9 +718,18 @@ def series_demo(p,name):
     links=p.locator(".table-movie-link")
     sections=p.locator(".result-section")
     pagers=p.locator(".page-picker")
-    source="Recommandé à partir de Breaking Bad" if name=="tmdb" else "Breaking Bad - Franchise"
+    source="Recommandé à partir de Breaking Bad" if name=="tmdb" else "Franchise · Breaking Bad"
     expect(links).to_have_count(50)
     expect(sections.first).to_contain_text(source)
+    p.locator(".rating-filter-button").click()
+    group=p.locator("#recSeriesGroup")
+    group.select_option(label=next(label for label in group.locator("option").all_text_contents() if "Breaking Bad" in label))
+    p.locator("#recSeriesYear").select_option("2015")
+    expect(links).to_have_count(1)
+    expect(links.first).to_contain_text("Better Call Saul")
+    p.locator(".reset-filters").click()
+    expect(links).to_have_count(50)
+    p.locator(".rating-filter-button").click()
     expect(p.locator(".result-table thead")).to_have_count(1)
     expect(pagers).to_have_count(2)
     expect(p.locator(".result-sort option:checked")).to_have_text("Série source" if name=="tmdb" else "Franchise")
