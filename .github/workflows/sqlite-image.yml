@@ -1,9 +1,19 @@
-name: GAPS SQLite 3I
+name: GAPS SQLite
 on:
   workflow_dispatch:
     inputs:
+      branch:
+        description: Branche applicative du fork à construire
+        type: string
+        required: true
+        default: feat/sqlite-storage-consolidation
+      sha:
+        description: SHA facultatif (7 à 40 caractères, vide pour le dernier commit de la branche)
+        type: string
+        required: false
+        default: ''
       publish:
-        description: Publier aussi sur GHCR sous le tag sqlite-c589b42
+        description: Publier sur GHCR avec les tags sqlite et sqlite-<SHA court>
         type: boolean
         default: false
 
@@ -11,15 +21,33 @@ permissions:
   contents: read
 
 env:
-  SOURCE_SHA: c589b429633910bc43460791da1274469a88a3db
-  IMAGE: ghcr.io/devildant/gaps-2:sqlite-c589b42
+  REPOSITORY: ghcr.io/devildant/gaps-2
 
 jobs:
   build:
     if: github.repository == 'devildant/GAPS-2' && github.ref == 'refs/heads/fork/qa'
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      short: ${{ steps.source.outputs.short }}
     steps:
+      - name: Vérifier le nom de branche et le SHA
+        shell: bash
+        env:
+          BRANCH: ${{ inputs.branch }}
+          REQUESTED: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$BRANCH" || "$BRANCH" == -* || "$BRANCH" == refs/* ]] || ! git check-ref-format "refs/heads/$BRANCH"; then
+            echo "::error::Indiquer un nom de branche valide, sans refs/heads/."
+            exit 1
+          fi
+          if [[ -n "$REQUESTED" && ! "$REQUESTED" =~ ^[0-9a-fA-F]{7,40}$ ]]; then
+            echo "::error::Le SHA doit contenir entre 7 et 40 caractères hexadécimaux."
+            exit 1
+          fi
+
       - name: Charger uniquement le contrôle de démarrage du fork
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -28,12 +56,41 @@ jobs:
           sparse-checkout: gaps-lab/smoke.py
           sparse-checkout-cone-mode: false
 
-      - name: Charger la révision validée de GAPS
+      - name: Charger la branche applicative
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ env.SOURCE_SHA }}
+          ref: refs/heads/${{ inputs.branch }}
+          fetch-depth: 0
           path: src
           persist-credentials: false
+
+      - name: Sélectionner le commit et préparer les tags
+        id: source
+        working-directory: src
+        shell: bash
+        env:
+          REQUESTED: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          if [[ -n "$REQUESTED" ]]; then
+            selected=$(git rev-parse --disambiguate="${REQUESTED,,}")
+            if [[ ! "$selected" =~ ^[0-9a-f]{40}$ ]] || [[ "$(git cat-file -t "$selected")" != commit ]]; then
+              echo "::error::SHA inconnu ou ambigu. Utiliser le SHA complet d’un commit."
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "$selected" "$sha"; then
+              echo "::error::Ce commit ne fait pas partie de la branche choisie."
+              exit 1
+            fi
+            git checkout --detach "$selected"
+            sha=$selected
+          fi
+          short=$(git rev-parse --short=7 "$sha")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "short=$short" >> "$GITHUB_OUTPUT"
+          echo "SOURCE_SHA=$sha" >> "$GITHUB_ENV"
+          echo "IMAGE=$REPOSITORY:sqlite-$short" >> "$GITHUB_ENV"
 
       - name: Construire avec le Dockerfile de production
         working-directory: src
@@ -75,7 +132,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: gaps-2-sqlite-c589b42-linux-amd64
+          name: gaps-2-sqlite-${{ steps.source.outputs.short }}-linux-amd64
           path: |
             candidate.tar
             candidate.sha256
@@ -92,10 +149,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: gaps-2-sqlite-c589b42-linux-amd64
+          name: gaps-2-sqlite-${{ needs.build.outputs.short }}-linux-amd64
 
       - name: Vérifier puis publier exactement l’image testée
         env:
+          SOURCE_SHA: ${{ needs.build.outputs.sha }}
+          IMAGE: ${{ env.REPOSITORY }}:sqlite-${{ needs.build.outputs.short }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
@@ -105,5 +164,7 @@ jobs:
           export DOCKER_CONFIG="$(mktemp -d)"
           trap 'docker logout ghcr.io >/dev/null' EXIT
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag "$IMAGE" "$REPOSITORY:sqlite"
           docker push "$IMAGE"
-          printf 'Image publiée `%s`\n' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          docker push "$REPOSITORY:sqlite"
+          printf 'Images publiées `%s` et `%s`\n' "$IMAGE" "$REPOSITORY:sqlite" >> "$GITHUB_STEP_SUMMARY"
