@@ -9,6 +9,24 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 py = sys.executable
 mode = sys.argv[1]
+if mode == 'series-overlap':
+    os.execv(py, [py, 'gaps-lab/overlap.py', 'series'])
+if mode == 'films':
+    os.execv(py, [py, 'gaps-lab/films.py'])
+if mode == 'series':
+    os.execv(py, [py, 'gaps-lab/series.py'])
+if mode == 'multi-overlap':
+    os.execv(py, [py, 'gaps-lab/overlap.py', 'multi'])
+if mode == 'multi':
+    os.execv(py, [py, 'gaps-lab/multi.py'])
+if mode == 'pilot':
+    os.execv(py, [py, 'gaps-lab/pilot.py'])
+if mode == 'overlap-limit':
+    os.execv(py, [py, 'gaps-lab/overlap.py', 'limit-only'])
+if mode == 'overlap':
+    os.execv(py, [py, 'gaps-lab/overlap.py'])
+if mode == 'memory':
+    os.execv(py, [py, 'gaps-lab/memory.py'])
 if mode == "bridge":
     os.execv(py, [py, "gaps-lab/bridge.py"])
 if mode == "report":

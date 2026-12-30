@@ -6,7 +6,7 @@ import socket
 import sys
 from pathlib import Path
 
-allowed = {"all", "api", "ui", "report", "front", "back", "scans", "inventory", "bridge"}
+allowed = {"all", "api", "ui", "report", "front", "back", "scans", "inventory", "bridge", "memory", "overlap", "pilot", "overlap-limit", "multi", "multi-overlap", "series", "series-overlap", "films"}
 if not (len(sys.argv) == 2 and sys.argv[1] in allowed):
     sys.exit("Modes : " + ", ".join(sorted(allowed)))
 if (
