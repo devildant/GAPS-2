@@ -1,3 +1,65 @@
 report*.html
 *.log
 __pycache__/
+
+# Local output. Write new runs under artifacts/<campaign>/.
+# Keep the tracked lab and new test directories such as plan6g visible.
+/artifacts/
+/.qa-local/
+
+# Local campaign directories (captures, reports, fixtures and build output).
+/endurance-c8350dd/
+/etude-regroupement-c8350dd/
+/recette-c8350dd/
+/stockage-3/
+/production-315-8a42357/
+/production-3[ghi]/
+/plan[0-9]/
+/plan[0-9][0-9]/
+
+# Historical reports at the lab root.
+/SQLITE-*.md
+/PAGINATION-*.md
+/RECETTE-C8350DD.md
+
+# Local test scripts for SQLite 1C-1H and pagination 2A-2H.
+/*-1[c-h].py
+/*-1[c-h]1.py
+/*-2[a-h].py
+/*-2[a-h][1-4].py
+/*-1[c-h].ps1
+/*-1[c-h]1.ps1
+/*-2[a-h].ps1
+/*-2[a-h][1-4].ps1
+/verify-2a-base.ps1
+/*-1h1.yaml
+/*-2b1.yaml
+/*-2d[12].yaml
+
+# Standalone local helpers predating the artifacts directory.
+/compare-films.ps1
+/compare-final.ps1
+/compare-multi.ps1
+/compare-overlap.ps1
+/compare-pilot.ps1
+/compare-series.ps1
+/compare-sqlite.ps1
+/films.py
+/journal-check.ps1
+/live-final.py
+/liveprobe-final.py
+/memory.py
+/multi.py
+/overlap.py
+/pilot.py
+/probe-final.py
+/saved-final.py
+/scans-final.py
+/secondary-final.py
+/series.py
+/site-final.py
+/split-four.py
+/split-tv.py
+/sqlite-browser-final.py
+/verify-pilot.ps1
+/verify-sqlite.ps1
