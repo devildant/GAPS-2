@@ -91,6 +91,8 @@ describe('RecommendedComponent', () => {
 
     activeServerService.getActive.and.returnValue(of(null));
     recommendationService.getIgnored.and.returnValue(of([]));
+    recommendationService.getScanStatus.and.returnValue(of({ status: 'idle' } as any));
+    tvdbService.getScanStatus.and.returnValue(of({ status: 'idle' } as any));
     recommendationService.getScanProgress.and.returnValue(of({
       status: 'idle', processed: 0, total: 0, current_movie: '', collections_found: 0,
       gaps: [], total_owned: 0, libraries: [], completed_at: null, error: null,
@@ -2390,6 +2392,41 @@ describe('RecommendedComponent', () => {
       { title: 'Movies', type: 'movie' }, { title: 'Shows', type: 'show' },
     ])));
   }
+
+  it('rejoins independent movie and TV scans and ignores late statuses after changing tabs', fakeAsync(() => {
+    const late = new Subject<any>();
+    const movie = { status: 'scanning', processed: 15, total: 40, libraries: ['Movies'] } as any;
+    const tv = { ...movie, processed: 2, total: 12, libraries: ['Shows'] };
+    recommendationService.getScanStatus.and.returnValue(of(movie));
+    tvdbService.getScanStatus.and.returnValue(of(tv));
+    recommendationService.getScanProgress.and.returnValues(late, of(movie));
+    tvdbService.getScanProgress.and.returnValue(of(tv));
+    activeServerService.getActive.and.returnValue(of(activeServer('plex', 'Parallel', [
+      { title: 'Movies', type: 'movie' }, { title: 'Shows', type: 'show' },
+    ])));
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-missing-tabs a.disabled')).toBeNull();
+    component.minRating = 7;
+    component.setMediaType('tv');
+    tick();
+    late.next({ ...movie, status: 'done' });
+    expect(component.scanProgress?.processed).toBe(2);
+    expect(component.selectedLibraries).toEqual(['Shows']);
+    component.minRating = 3;
+    component.setMediaType('movie');
+    tick();
+    expect(component.minRating).toBe(7);
+    expect(component.scanProgress?.processed).toBe(15);
+    expect(component.selectedLibraries).toEqual(['Movies']);
+    expect(tvdbService.cancelScan).not.toHaveBeenCalled();
+    recommendationService.cancelScan.and.returnValue(of({ cancelled: true }));
+    component.stopScan();
+    expect(recommendationService.cancelScan).toHaveBeenCalledTimes(1);
+    expect(tvdbService.cancelScan).not.toHaveBeenCalled();
+    fixture.destroy();
+  }));
 
   it('handles the first TV click when the initial navigation already ended', () => {
     const router = TestBed.inject(Router);

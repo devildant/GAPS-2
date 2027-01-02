@@ -478,6 +478,7 @@ export class RecommendedComponent implements OnInit, OnDestroy {
   private readonly completedScans = new Map<string, CompletedScan>();
   private defaultLibrary = '';
   private initializedScanContext = '';
+  private sectionFilters = new Map<string, MissingFilters>();
 
   private get completedScan(): CompletedScan | undefined {
     return this.completedScans.get(this.scanContextKey());
@@ -730,6 +731,11 @@ export class RecommendedComponent implements OnInit, OnDestroy {
 
   setMediaType(type: MediaType, loadResults = true): void {
     if (this.mediaType === type) return;
+    if (this.hasServer && !this.viewingSavedScan) {
+      this.sectionFilters.set(this.scanContextKey(), this.currentFilters());
+    }
+    this.initializedScanContext = '';
+    this.freshScanActive = this.incrementalActive = false;
     this.viewingSavedScan = false;
     this.tvProvider = this.configuredTvProvider;
     this.cancelResultRequests();
@@ -764,12 +770,10 @@ export class RecommendedComponent implements OnInit, OnDestroy {
     // The genre filter is movie-only; clear it so it can't hide all TV results.
     this.genreFilter = null;
     this.availableGenres = [];
-    // Keep the remembered filters in step with the cleared genre.
-    this.saveMissingFilters();
     this.applyLibraryFilter();
     if (loadResults) {
       this.loadIgnored();
-      if (this.hasServer) this.loadCompletedResults();
+      if (this.hasServer) this.openSection();
     }
   }
 
@@ -863,6 +867,7 @@ export class RecommendedComponent implements OnInit, OnDestroy {
       this.applyLibraryFilter();
       this.finishInitialization(prefs, autoSelectLibrary);
     } else {
+      if (this.hasServer) this.cancelResultRequests();
       this.hasServer = false;
       this.activeServerName = '';
       this.allServerLibraries = [];
@@ -907,7 +912,28 @@ export class RecommendedComponent implements OnInit, OnDestroy {
     this.clearResults();
     this.itemsChanged$.next();
     this.items = [];
-    this.loadCompletedResults();
+    this.openSection();
+  }
+
+  private openSection(): void {
+    const filters = this.sectionFilters.get(this.scanContextKey());
+    if (filters) Object.assign(this, filters);
+    this.loading = true;
+    const summary = this.mediaType === 'tv' ? this.tvdb.getScanStatus(this.tvProvider)
+      : this.recommendationService.getScanStatus();
+    summary.pipe(timeout(10000), catchError(() => of(null)), takeUntil(this.resultsChanged$),
+      takeUntil(this.destroy$)).subscribe(state => {
+      if (state?.status !== 'scanning') {
+        this.loadCompletedResults();
+        return;
+      }
+      this.initializedScanContext = this.scanContextKey();
+      this.restoreLibrarySelection(state.libraries || []);
+      this.loading = false;
+      this.loadingGaps = this.scanMode = true;
+      this.scanProgress = this.normalizeProgress(state);
+      this.startPolling(state.libraries || []);
+    });
   }
 
   private loadCompletedResults(noResultsMessage = ''): void {
@@ -1154,6 +1180,7 @@ export class RecommendedComponent implements OnInit, OnDestroy {
   }
 
   private startScan(freshScan: boolean, incremental = false): void {
+    if (this.scanningLibrary) return;
     this.restoreConfiguredTvProvider();
     this.showAdvanced = false;
     this.cancelResultRequests();
@@ -1622,9 +1649,8 @@ export class RecommendedComponent implements OnInit, OnDestroy {
   /** Persist the Missing-view display filters so they survive a refresh. Stored
    * separately from the hideOwned/hideFuture scan defaults (see MissingFilters).
    * Fire-and-forget; no-op until preferences have finished loading. */
-  private saveMissingFilters(): void {
-    if (!this.filtersLoaded) return;
-    const missingFilters: MissingFilters = {
+  private currentFilters(): MissingFilters {
+    return {
       view: this.view,
       sortBy: this.sortBy,
       sortDirection: this.sortDirection,
@@ -1633,6 +1659,12 @@ export class RecommendedComponent implements OnInit, OnDestroy {
       minRating: this.minRating,
       minVoteCount: this.minVoteCount,
     };
+  }
+
+  private saveMissingFilters(): void {
+    if (!this.filtersLoaded) return;
+    const missingFilters = this.currentFilters();
+    this.sectionFilters.set(this.scanContextKey(), missingFilters);
     this.preferencesService.save({ missingFilters }).subscribe({ next: () => {}, error: () => {} });
   }
 

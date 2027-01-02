@@ -1,7 +1,7 @@
 import type { MovieSnapshot } from './recommendation.service';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, shareReplay } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { ApiMessage } from '../models/api-response.model';
@@ -94,7 +94,7 @@ export class TvdbService {
     return this.http.post<{ status: string; total_owned: number; provider?: ScanStatus['provider'] }>(
       `${environment.apiUrl}/tvdb/scan`,
       req,
-    );
+    ).pipe(shareReplay({ bufferSize: 1, refCount: false }));
   }
 
   getGapsForShow(

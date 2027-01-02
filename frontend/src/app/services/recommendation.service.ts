@@ -1,7 +1,7 @@
 import type { TvdbGap } from './tvdb.service';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, shareReplay } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { CollectionGap } from '../models/recommendation.model';
@@ -138,7 +138,7 @@ export class RecommendationService {
     return this.http.post<{ status: string; total: number; mode: 'full' | 'incremental' }>(
       `${environment.apiUrl}/recommendations/scan`,
       { libraryNames, showExisting, freshScan, source, incremental }
-    );
+    ).pipe(shareReplay({ bufferSize: 1, refCount: false }));
   }
 
   getScanProgress(completed = false): Observable<ScanProgress> {
