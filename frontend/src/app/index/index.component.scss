@@ -25,6 +25,9 @@
 .dashboard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
 .dashboard-column { min-width: 0; }
 .dashboard-actions { margin-top: 20px; }
+.audio-row { min-width: 0; overflow-wrap: anywhere; }
+.audio-row a { color: var(--dashboard-accent); }
+#quick-audio { flex: 1 1 16rem; min-width: 0; }
 .dashboard-actions h4 { color: var(--dashboard-text); font-size: 18px; margin: 0 0 12px; }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--dashboard-accent); outline-offset: 3px; border-radius: 3px; }
 

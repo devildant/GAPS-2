@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, exhaustMap, forkJoin, of, Subscription, switchMap, timeout, timer } from 'rxjs';
 import { ConfirmModalComponent } from '../confirm-modal/confirm-modal.component';
 import { TranslatePipe } from '../../pipes/translate.pipe';
@@ -46,6 +46,7 @@ type AudioDisplay = 'cards' | 'table';
   styleUrl: './audio-analysis.component.scss',
 })
 export class AudioAnalysisComponent {
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
   private readonly i18n = inject(I18nService);
   private readonly preferences = inject(PreferencesService);
@@ -492,8 +493,10 @@ export class AudioAnalysisComponent {
           this.recoverableCount = data.recoverableCount ?? 0;
           this.languages = data.languages;
           this.initialized = true;
+          const requested = this.route?.snapshot.queryParamMap.get('profile');
           const storedId = this.readStorage<string>(this.serverKey());
-          this.select(data.profiles.find(profile => profile.id === storedId)?.id ?? data.profiles[0]?.id ?? '');
+          this.select(data.profiles.find(profile => profile.id === requested)?.id
+            ?? data.profiles.find(profile => profile.id === storedId)?.id ?? data.profiles[0]?.id ?? '');
         },
         error: error => this.report(error),
       });

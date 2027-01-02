@@ -85,6 +85,18 @@ export interface AudioRun {
   errorKey?: string | null;
 }
 
+export interface AudioEvent extends AudioRun {
+  name?: string;
+  libraries?: string[];
+  counts?: Record<AudioCompliance, number>;
+  hasResults: boolean;
+}
+
+export interface AudioOverview extends Pick<AudioProfile, 'id' | 'name' | 'kind' | 'libraries' | 'schedule' | 'nextRunAt'> {
+  progress: AudioProgress | null;
+  runs: AudioEvent[];
+}
+
 export interface AudioScanStatus {
   progress: AudioProgress | null;
   error: string | null;
@@ -117,6 +129,10 @@ export class AudioAnalysisService {
   private readonly url = `${environment.apiUrl}/audio-analysis`;
 
   constructor(private http: HttpClient) {}
+
+  overview(source: MediaServerSource) {
+    return this.http.get<{ profiles: AudioOverview[] }>(this.url, { params: { source, overview: true } });
+  }
 
   profiles(source: MediaServerSource) {
     return this.http.get<AudioProfilesResponse>(this.url, {

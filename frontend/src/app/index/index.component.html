@@ -81,6 +81,30 @@
             <ng-template #noScheduledRuns><p class="schedule-last">{{ 'dashboard.noRecentScheduledRuns' | translate }}</p></ng-template>
           </section>
         </ng-container>
+        @for (profile of audioProfiles; track profile.id) {
+          @if (profile.schedule; as schedule) {
+            <section class="schedule-row audio-row">
+              <h6>{{ 'audio.title' | translate }} · {{ (profile.kind === 'tv' ? 'common.tvShows' : 'common.movies') | translate }}
+                <span>{{ ('audio.' + schedule.preset) | translate }}</span>
+              </h6>
+              <strong>{{ profile.name }}</strong>
+              <p class="schedule-libraries">{{ profile.libraries.join(', ') }}</p>
+              @if (profile.nextRunAt) {
+                <p class="schedule-next">{{ 'audio.nextRun' | translate:{ date: formatLocalTime(profile.nextRunAt) } }}</p>
+              }
+              @if (profile.runs[0]; as run) {
+                <p class="schedule-last">
+                  {{ (run.trigger === 'scheduled' ? 'audio.lastScheduledRun' : 'audio.lastManualRun') | translate:{
+                    date: formatLocalTime(run.completedAt), status: ('audio.run.' + run.status | translate)
+                  } }}
+                  @if (run.counts; as counts) {
+                    <br>{{ 'audio.overview' | translate:{ issues: counts.issues, review: counts.undetermined, ok: counts.compliant } }}
+                  }
+                </p>
+              }
+            </section>
+          }
+        }
       </section>
     </div>
 
@@ -98,15 +122,27 @@
             <svg class="link-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" /></svg>
           </a>
         </div>
-        <p *ngIf="historyLoading && !recentScans.length" class="activity-note" role="status">{{ 'dashboard.loadingRecentScans' | translate }}</p>
+        <p *ngIf="historyLoading && !recentActivity.length" class="activity-note" role="status">{{ 'dashboard.loadingRecentScans' | translate }}</p>
         <p *ngIf="historyError" class="activity-note activity-error" role="alert">
           {{ historyError }} <button type="button" (click)="loadScanHistory()" [disabled]="historyLoading">{{ 'common.retry' | translate }}</button>
         </p>
-        <p *ngIf="!historyLoading && !historyError && !recentScans.length" class="activity-note">
+        <p *ngIf="!historyLoading && !historyError && !recentActivity.length" class="activity-note">
           {{ 'dashboard.noScansYetStartAMovieOrTvScanBelow' | translate }}
         </p>
-        <ol class="activity-list" *ngIf="recentScans.length">
-          <li *ngFor="let scan of recentScans" class="activity-row">
+        <ol class="activity-list" *ngIf="recentActivity.length">
+          @for (item of recentActivity; track $index) {
+          <li class="activity-row">
+            @if (item.audio; as audio) {
+              <div class="activity-meta audio-row">
+                <strong>{{ 'audio.title' | translate }} · {{ (audio.profile.kind === 'tv' ? 'common.tvShows' : 'common.movies') | translate }}</strong>
+                <div>{{ audio.run.name || audio.profile.name }}</div>
+                {{ ('scanHistory.' + audio.run.trigger) | translate }} · {{ ('audio.run.' + audio.run.status) | translate }}
+                · {{ formatLocalTime(item.timestamp) }}
+                @if (audio.run.hasResults) {
+                  <a routerLink="/audio-languages" [queryParams]="{ profile: audio.profile.id }">{{ 'audio.lastResults' | translate }}</a>
+                }
+              </div>
+            } @else if (item.scan; as scan) {
             <div class="activity-summary">
               <span class="activity-type">{{ (scan.mediaType === 'tv' ? 'scanHistory.tv' : 'discovery.movies') | translate }}</span>
               <span class="activity-libraries" [title]="scan.libraryLabel">{{ scan.libraryLabel }}</span>
@@ -121,7 +157,9 @@
               </span>
               <span> · {{ scan.timeLabel }}</span>
             </div>
+            }
           </li>
+          }
         </ol>
       </section>
     </div>
@@ -130,5 +168,49 @@
   <section class="dashboard-actions" aria-labelledby="quick-actions-heading">
     <h4 id="quick-actions-heading">{{ 'dashboard.quickActions' | translate }}</h4>
     <app-scan-controls (scanFinished)="refreshScanSummaries()"></app-scan-controls>
+    @if (audioLoaded || audioError) {
+      <section class="status-card audio-row mt-3">
+        <h5><label for="quick-audio">{{ 'audio.title' | translate }}</label></h5>
+        @if (audioError) {
+          <p role="alert">{{ audioError | translate }}
+            <button type="button" class="btn btn-link" (click)="refreshAudio()">{{ 'common.retry' | translate }}</button>
+          </p>
+        }
+        @if (selectedAudio; as profile) {
+          <div class="d-flex flex-wrap gap-2">
+            <select id="quick-audio" class="form-select dark-select" data-bs-theme="dark" [value]="audioId"
+                    (change)="audioId = $any($event.target).value" [disabled]="audioBusy">
+              @for (option of audioProfiles; track option.id) {
+                <option [value]="option.id" [selected]="option.id === audioId">
+                  {{ (option.kind === 'tv' ? 'common.tvShows' : 'common.movies') | translate }} · {{ option.name }}
+                  {{ option.progress ? ('audio.scanning' | translate) : '' }}
+                </option>
+              }
+            </select>
+            <app-scan-action label="audio.runScan" [disabled]="audioBusy" [running]="!!profile.progress"
+              [stopDisabled]="audioBusy" [stopping]="!!profile.progress?.cancelling"
+              (start)="runAudio(false)" (stop)="runAudio(true)" />
+          </div>
+          @if (profile.progress; as scan) {
+            <app-scan-panel [running]="true" [stopping]="scan.cancelling" (refresh)="refreshAudio()"
+              [phase]="(scan.phase === 'queued' ? 'audio.queued' : scan.phase === 'collections' ? 'audio.checkingCollections' : 'scan.audioPhase') | translate"
+              [processed]="scan.libraryItemsProcessed" [total]="scan.phase === 'library' ? scan.libraryItemsTotal : null"
+              [unit]="(profile.kind === 'tv' ? 'scan.audioEpisodes' : 'scan.movies') | translate">
+              <div scan-info>{{ scan.library }} · {{ 'audio.itemsProcessed' | translate:{ count: scan.itemsProcessed } }}</div>
+            </app-scan-panel>
+          } @else if (profile.runs[0]; as run) {
+            <div class="mt-2" role="status">
+              {{ ('audio.run.' + run.status) | translate }} · {{ formatLocalTime(run.completedAt) }}
+              @if (run.errorKey) { · {{ run.errorKey | translate }} }
+              @if (run.hasResults) {
+                <a routerLink="/audio-languages" [queryParams]="{ profile: profile.id }">{{ 'audio.lastResults' | translate }}</a>
+              }
+            </div>
+          }
+        } @else if (audioLoaded) {
+          <a routerLink="/audio-languages">{{ 'audio.newConfiguration' | translate }}</a>
+        }
+      </section>
+    }
   </section>
 </div>

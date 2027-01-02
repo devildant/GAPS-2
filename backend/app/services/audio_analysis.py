@@ -187,8 +187,44 @@ class AudioAnalysisService:
         saved = [self._public(profile) for profile in profiles.values() if profile['scope'] == scope]
         return saved, len(self._recoverable(profiles, source, active, scope))
 
+    @staticmethod
+    def _progress(run):
+        if run:
+            return {key: value for key, value in run.items()
+                    if key not in ('startedAt', 'committed', 'previousRun', 'name', 'libraries')}
+
+    def overview(self, scope):
+        """Dashboard data without reading snapshots or serializing exclusions."""
+        with self._lock:
+            rows = []
+            for profile in self._profiles().values():
+                if profile['scope'] != scope or profile.get('recovered'):
+                    continue
+                row = {key: profile[key] for key in ('id', 'name', 'kind', 'libraries', 'schedule')}
+                identifier = profile['id']
+                if row['schedule']:
+                    row['nextRunAt'] = self.app.schedule_service.next_audio_run(identifier)
+                row['progress'] = self._progress(self._running.get(identifier))
+                row['runs'] = self._recent_runs(profile)
+                rows.append(row)
+            return rows
+
+    @staticmethod
+    def _recent_runs(profile):
+        # Older configurations have only lastRun. Never link an old success
+        # to a newer snapshot, or attach a saved result to a failed scan.
+        runs = profile.get('recentRuns') or ([profile['lastRun']] if profile.get('lastRun') else [])
+        available = bool(profile.get('snapshot'))
+        events = []
+        for run in runs:
+            completed = run['status'] == 'completed'
+            events.append({**run, 'hasResults': available and completed})
+            if completed:
+                available = False
+        return events
+
     def _public(self, profile):
-        private = ('scope', 'source', 'serverIdentity', 'recoveryRoot', 'recovered', 'snapshot')
+        private = ('scope', 'source', 'serverIdentity', 'recoveryRoot', 'recovered', 'snapshot', 'recentRuns')
         public = {key: value for key, value in profile.items() if key not in private}
         public['nextRunAt'] = self.app.schedule_service.next_audio_run(profile['id']) if profile['schedule'] else None
         return public
@@ -341,8 +377,7 @@ class AudioAnalysisService:
             profile = self._profile(self._profiles(), scope, profile_id)
             progress = self._running.get(profile_id)
             error = self._errors.get(profile_id)
-            status = {'progress': {key: value for key, value in progress.items()
-                                   if key not in ('startedAt', 'committed', 'previousRun')} if progress else None,
+            status = {'progress': self._progress(progress),
                       'error': str(error) if error else None, 'errorKey': error.key if error else None,
                       # Pollers use completedAt as well as progress to request a fresh page.
                       # Publish the completion signal only after the writer is finished.
@@ -407,6 +442,7 @@ class AudioAnalysisService:
                 'startedAt': None, 'processed': 0,
                 'total': len(settings['libraries']), 'library': '', 'itemsProcessed': 0,
                 'libraryItemsProcessed': 0, 'libraryItemsTotal': None, 'cancelling': False,
+                'name': settings['name'], 'libraries': settings['libraries'],
                 'phase': 'queued', 'trigger': job[4], 'previousRun': profile.get('lastRun'),
             }
             self._errors.pop(profile_id, None)
@@ -452,7 +488,7 @@ class AudioAnalysisService:
             if self._running[profile_id]['cancelling']:
                 raise ScanCancelled()
 
-    def _record_run(self, profile_id, trigger, state, error_key=None, *, snapshot=None):
+    def _record_run(self, profile_id, trigger, state, error_key=None, *, snapshot=None, counts=None):
         profiles = self._profiles()
         profile = profiles.get(profile_id)
         if profile is None:
@@ -465,10 +501,17 @@ class AudioAnalysisService:
             else:
                 profile.pop('snapshot', None)
         run = self._running.get(profile_id, {})
+        recent = profile.get('recentRuns') or ([profile['lastRun']] if profile.get('lastRun') else [])
         profile['lastRun'] = {
             'trigger': trigger, 'status': state, 'startedAt': run.get('startedAt'),
             'completedAt': datetime.now(timezone.utc).isoformat(), 'errorKey': error_key,
         }
+        event = dict(profile['lastRun'], name=run.get('name', profile['name']),
+                     libraries=run.get('libraries', profile['libraries']))
+        if counts is not None:
+            event['counts'] = counts
+        # The dashboard displays only the three most recent activities.
+        profile['recentRuns'] = [event, *recent[:2]]
         config_store.put(PROFILES_KEY, profiles)
         return profile.get('snapshot')
 
@@ -532,6 +575,7 @@ class AudioAnalysisService:
         # Preserve the legacy byte accounting when an explicit limit is set.
         encode = json.dumps if MAX_RESULT_BYTES is not None else json.JSONEncoder(separators=(',', ':')).encode
         codes = set()
+        counts = {'issues': 0, 'undetermined': 0, 'compliant': 0}
         for index, library in enumerate(libraries):
             check()
             start = snapshot.count
@@ -542,6 +586,7 @@ class AudioAnalysisService:
                 if AUDIO_ITEM_LIMIT is not None and snapshot.count + len(batch) >= AUDIO_ITEM_LIMIT:
                     raise AudioAnalysisError('Too many items to scan together. Select fewer libraries.', 'resultLimit')
                 row.update(classify_versions(row.pop('versions'), settings))
+                counts[row['status']] += 1
                 codes.update(row['languages'])
                 codes.update(row['missing'])
                 payload = encode(row)
@@ -573,6 +618,7 @@ class AudioAnalysisService:
             'codes': sorted(codes),
             'collectionWarning': bool(inventory and inventory.collection_warning),
         })
+        return counts
 
     def _run(self, source, scope, profile_id, settings, trigger):
         media = media_service_for(self.app, source)
@@ -585,7 +631,7 @@ class AudioAnalysisService:
             self._check_cancelled(profile_id)
             previous = self._profiles()[profile_id].get('snapshot')
             with audio_store.build(scope, profile_id, previous=previous) as snapshot:
-                self._scan_audio(source, media, scope, profile_id, settings, snapshot)
+                counts = self._scan_audio(source, media, scope, profile_id, settings, snapshot)
                 snapshot_id = snapshot.run
                 if observation:
                     missing = orphans.audio_missing(snapshot, observation, settings['libraries'])
@@ -594,7 +640,7 @@ class AudioAnalysisService:
                 if not self._same_server(media, source, scope):
                     raise AudioAnalysisError('The active media server changed during the scan.', 'serverChanged')
                 # Atomically publish the finished generation with its lastRun.
-                self._record_run(profile_id, trigger, 'completed', snapshot=snapshot_id)
+                self._record_run(profile_id, trigger, 'completed', snapshot=snapshot_id, counts=counts)
                 outcome = 'completed'
                 self._running[profile_id]['committed'] = True
                 if observation and missing is not None:

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ScanActionComponent, ScanPanelComponent } from '../components/scan-panel/scan-panel.component';
 import { IndexComponent } from './index.component';
 import { environment } from '../../environments/environment';
 import { TranslatePipe } from '../pipes/translate.pipe';
@@ -15,7 +16,7 @@ describe('IndexComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, RouterTestingModule, TranslatePipe, EpisodeRunSummaryComponent],
+      imports: [HttpClientTestingModule, RouterTestingModule, TranslatePipe, EpisodeRunSummaryComponent, ScanPanelComponent, ScanActionComponent],
       declarations: [IndexComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
@@ -41,6 +42,7 @@ describe('IndexComponent', () => {
     emby?: any;
     schedule?: any;
     scanHistory?: any;
+    profiles?: any[];
   }) {
     fixture.detectChanges();
 
@@ -52,6 +54,9 @@ describe('IndexComponent', () => {
       .flush(options?.jellyfin ?? {});
     httpMock.expectOne(`${environment.apiUrl}/emby/active-server`)
       .flush(options?.emby ?? {});
+    for (const request of httpMock.match(req => req.params.get('overview') === 'true')) {
+      request.flush({ profiles: options?.profiles || [] });
+    }
     for (const service of ['radarr', 'sonarr', 'tvdb'] as const) {
       httpMock.expectOne(`${environment.apiUrl}/${service}/config`)
         .flush(options?.[service] ?? { enabled: false });
@@ -71,6 +76,36 @@ describe('IndexComponent', () => {
     httpMock.expectOne(`${environment.apiUrl}/scan-history?limit=3`)
       .flush(options?.scanHistory ?? { history: [], lastMovie: null, lastTv: null });
   }
+
+  it('merges the three newest activities and refreshes the selected audio job on start and stop', () => {
+    const run = { trigger: 'manual', completedAt: '2025-01-02T03:04:05Z', status: 'failed' };
+    const tv = { id: 'tv', name: 'Fiction', kind: 'tv', libraries: ['Shows'], runs: [run],
+      schedule: { preset: 'daily' }, nextRunAt: '2025-01-06T03:04:05Z' };
+    const movie = { ...tv, kind: 'movie', id: 'movie', name: 'Film', schedule: null,
+      runs: [{ ...run, status: 'completed', trigger: 'scheduled', completedAt: '2025-01-04T03:04:05Z', hasResults: true }] };
+    flushInitRequests({ plex: { server: 'Test', libraries: [] }, profiles: [tv, movie],
+      scanHistory: { history: [3, 1].map(day => ({ status: 'success', timestamp: '2025-01-0' + day + 'T03:04:05Z' })) } });
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('.schedule-row.audio-row')?.textContent).toContain('Fiction');
+    const rows = page.querySelectorAll('.activity-row');
+    expect(rows.length).toBe(3);
+    expect(rows[0].querySelector('a')?.href).toContain('profile=movie');
+    expect(rows[2].querySelector('a')).toBeNull();
+    const action = () => page.querySelector<HTMLButtonElement>('.audio-row app-scan-action button')!.click();
+    action();
+    const url = environment.apiUrl + '/audio-analysis/tv/scan?source=plex';
+    const overview = environment.apiUrl + '/audio-analysis?source=plex&overview=true';
+    httpMock.expectOne({ method: 'POST', url }).flush(null);
+    httpMock.expectOne(overview).flush({ profiles: [{ ...tv, progress: { phase: 'queued' } }] });
+    fixture.detectChanges();
+    action();
+    httpMock.expectOne({ method: 'DELETE', url }).flush(null);
+    httpMock.expectOne(overview).flush({ profiles: [{ ...tv, runs: [{ ...run, status: 'cancelled' }] }] });
+    fixture.detectChanges();
+    expect(page.querySelector('.dashboard-actions [role=status]')?.textContent).toContain('Cancelled');
+    expect(page.querySelector('.dashboard-actions .audio-row a')).toBeNull();
+  });
 
   it('should create', () => {
     expect(component).toBeTruthy();

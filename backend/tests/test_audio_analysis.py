@@ -190,6 +190,25 @@ class AudioProfileTests(TestCase):
         self.assertEqual(response.json['recoverableCount'], 0)
         self.get_config.assert_called_once_with(PROFILES_KEY, {})
 
+    @patch('app.services.audio_analysis.plex_items')
+    def test_overview_keeps_three_real_outcomes_and_links_only_the_current_result(self, inventory):
+        profile = self.create()
+        for _ in range(3):
+            inventory.return_value = iter([{
+                'id': '1', 'title': 'Title', 'seriesId': None, 'collections': [], 'versions': [{'streams': ['fr', 'en']}],
+            }])
+            self.service.start('plex', ACTIVE, profile['id'], scheduled=True)
+        self.service._record_run(profile['id'], 'manual', 'cancelled')
+        row, = self.client.get(self.path + '?overview=true').json['profiles']
+        self.assertNotIn('exclusions', row)
+        self.assertNotIn('scope', row)
+        self.assertNotIn('counts', row['runs'][0])
+        self.assertEqual(row['runs'][1]['counts']['compliant'], 1)
+        self.assertEqual([event['hasResults'] for event in row['runs']], [False, True, False])
+        self.assertNotIn('recentRuns', self.client.get(self.path).json['profiles'][0])
+        self.app.plex_service.get_active_server.return_value = dict(ACTIVE, server='Other')
+        self.assertEqual(self.client.get(self.path + '?overview=true').json['profiles'], [])
+
     def test_configuration_names_are_unique_per_server_across_media_types(self):
         first = self.create()
         second = self.create({'name': 'TV', 'kind': 'tv', 'libraries': ['TV']})

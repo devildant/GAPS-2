@@ -9,6 +9,7 @@ export const AUDIO_TRANSLATIONS = {
   "cleanup.action": { en: "Clean up orphaned exclusions", fr: "Nettoyer les exclusions orphelines" },
   "cleanup.confirm": { en: "Permanently remove {{count}} matching orphaned exclusions across all pages in {{name}}?", fr: "Supprimer définitivement les {{count}} exclusions orphelines correspondant aux filtres sur toutes les pages de {{name}} ?" },
   "cleanup.changed": { en: "Cleanup failed. Refresh the selection.", fr: "Échec du nettoyage. Actualisez la sélection." },
+  "audio.overview": { en: "{{issues}} with issues · {{review}} to review · {{ok}} compliant", fr: "{{issues}} avec problèmes · {{review}} à vérifier · {{ok}} conformes" },
   "audio.title": { en: "Audio Languages", fr: "Langues audio" },
   "audio.display": { en: "Audio results layout", fr: "Affichage des résultats audio" },
   "audio.sortBy": { en: "Sort results by", fr: "Trier les résultats par" },

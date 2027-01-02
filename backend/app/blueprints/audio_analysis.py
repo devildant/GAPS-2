@@ -49,6 +49,8 @@ def profiles():
     service = current_app.audio_analysis_service
     if request.method == 'POST':
         return jsonify(service.save(source, active, request.get_json(silent=True))), 201
+    if request.args.get('overview') == 'true':
+        return jsonify(profiles=service.overview(scope))
     saved, recoverable_count = service.list_profiles(source, active, scope)
     codes = {code for profile in saved for code in [profile['preferred'], *profile['required']] if code}
     return jsonify(profiles=saved, languages=language_options(codes),

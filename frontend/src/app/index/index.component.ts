@@ -1,10 +1,11 @@
 import { Component, DestroyRef, OnInit } from '@angular/core';
 import { formatDate } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, of } from 'rxjs';
+import { Observable, of, Subscription, timer } from 'rxjs';
 import { catchError, map, switchMap, timeout } from 'rxjs/operators';
 import { TmdbService } from '../services/tmdb/tmdb.service';
-import { ActiveServerService } from '../services/active-server.service';
+import { AudioAnalysisService, AudioOverview } from '../services/audio-analysis.service';
+import { ActiveServerService, MediaServerSource } from '../services/active-server.service';
 import { ScheduleService, ScheduleConfig, ScheduleLastRun, ScheduleType } from '../services/schedule.service';
 import { ScanHistoryEntry, ScanHistoryService } from '../services/scan-history.service';
 import { RadarrService } from '../services/radarr.service';
@@ -62,7 +63,84 @@ export class IndexComponent implements OnInit {
   historyLoading = true;
   historyError = '';
 
+  audioProfiles: AudioOverview[] = [];
+  audioId = '';
+  audioBusy = false;
+  audioLoaded = false;
+  audioError = '';
+  private audioSource?: MediaServerSource;
+  private audioPoll?: Subscription;
+
+  get selectedAudio() {
+    return this.audioProfiles.find(profile => profile.id === this.audioId);
+  }
+
+  get recentActivity() {
+    const media = this.recentScans.map(scan => ({ scan, audio: null, timestamp: scan.timestamp }));
+    const events = this.audioProfiles.flatMap(profile => profile.runs.map(run =>
+      ({ scan: null, audio: { profile, run }, timestamp: run.completedAt })));
+    return [...media, ...events].sort((a, b) =>
+      this.scheduleDate(b.timestamp).getTime() - this.scheduleDate(a.timestamp).getTime()).slice(0, 3);
+  }
+
+  private watchAudio(source?: MediaServerSource): void {
+    this.audioPoll?.unsubscribe();
+    this.audioSource = source;
+    this.audioProfiles = [];
+    this.audioLoaded = false;
+    this.audioError = '';
+    this.audioBusy = false;
+    if (source) this.refreshAudio();
+  }
+
+  refreshAudio(): void {
+    const source = this.audioSource;
+    if (!source) return;
+    this.audioPoll?.unsubscribe();
+    this.audioPoll = this.audioApi.overview(source).pipe(timeout(15000), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ profiles }) => {
+        this.audioProfiles = profiles;
+        if (!this.selectedAudio) this.audioId = (profiles.find(p => p.progress) ?? profiles[0])?.id ?? '';
+        this.audioLoaded = true;
+        this.audioBusy = false;
+        this.audioError = '';
+        this.pollAudio(profiles.some(profile => profile.progress) ? 1500 : 30000);
+      },
+      error: () => {
+        this.audioBusy = false;
+        this.audioError = 'audio.error.request';
+        this.pollAudio(30000);
+      },
+    });
+  }
+
+  private pollAudio(delay: number): void {
+    this.audioPoll = timer(delay).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (document.hidden) this.pollAudio(5000);
+      else this.refreshAudio();
+    });
+  }
+
+  runAudio(cancel: boolean): void {
+    const source = this.audioSource;
+    const profile = this.selectedAudio;
+    if (!source || !profile || this.audioBusy || !!profile.progress !== cancel) return;
+    this.audioBusy = true;
+    this.audioPoll?.unsubscribe();
+    const action = cancel ? this.audioApi.cancel(source, profile.id) : this.audioApi.scan(source, profile.id);
+    action.pipe(timeout(15000), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { if (source === this.audioSource) this.refreshAudio(); },
+      error: error => {
+        if (source !== this.audioSource) return;
+        this.audioBusy = false;
+        this.audioError = error.error?.errorKey || 'audio.error.request';
+        this.pollAudio(5000);
+      },
+    });
+  }
+
   constructor(
+    private audioApi: AudioAnalysisService,
     private tmdbService: TmdbService,
     private activeServerService: ActiveServerService,
     private scheduleService: ScheduleService,
@@ -131,7 +209,7 @@ export class IndexComponent implements OnInit {
     return new Date(timestamp.replace(' ', 'T'));
   }
 
-  private formatLocalTime(timestamp: string | null | undefined): string {
+  formatLocalTime(timestamp: string | null | undefined): string {
     if (!timestamp) return 'Unavailable';
     const date = this.scheduleDate(timestamp);
     if (Number.isNaN(date.getTime())) return 'Unavailable';
@@ -183,6 +261,7 @@ export class IndexComponent implements OnInit {
       return this.tmdbService.testApiKey().pipe(map(() => this.connected()));
     })));
     this.check(media, this.activeServerService.getActive().pipe(switchMap(active => {
+      this.watchAudio(active?.source);
       if (!active) {
         media.name = 'Media server';
         media.settings = '/settings/plex';
