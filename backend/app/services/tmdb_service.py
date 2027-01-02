@@ -16,6 +16,7 @@ import requests
 from app.models.language import normalize_language
 from app.services import config_store, legacy_cache, movie_scan, movie_store, scan_cache, scan_history, tv_store
 from app.services.movie_cache import MovieCache
+from app.services.recommendation_cache import RecommendationCache
 from app.services.redaction import redact_sensitive_text
 from app.services.scan_progress import ScanProgressTracker, gap_scan_warning, persist_gap_scan
 
@@ -1078,7 +1079,6 @@ class TmdbService:
     ) -> tuple[list[dict] | None, str | None]:
         return self._find_recommendations(api_key, tmdb_id, owned_tmdb_ids, owned_title_year, pages, 'tv')
 
-    @scan_cache.session()
     def find_tv_recommendation_gaps(
         self,
         owned_shows: list[dict],
@@ -1092,10 +1092,10 @@ class TmdbService:
         franchise lists. Keep each recommendation set grouped under the owned
         show that produced it so the relationship remains clear to the user.
         """
-        with closing(movie_store.workspace()) as db:
-            return self._recommendations_scan(db, owned_shows, owned_tmdb_ids, show_existing, generation)
+        with scan_cache.session() as policy, RecommendationCache(policy) as cache, closing(movie_store.workspace()) as db:
+            return self._recommendations_scan(db, owned_shows, owned_tmdb_ids, show_existing, generation, cache)
 
-    def _recommendations_scan(self, db, owned_shows, owned_tmdb_ids, show_existing, generation):
+    def _recommendations_scan(self, db, owned_shows, owned_tmdb_ids, show_existing, generation, cache):
         shows = (show for show in owned_shows if isinstance(show.get('tmdbId'), int))
         total = 0
         title_year = movie_store.IdSet()
@@ -1122,7 +1122,8 @@ class TmdbService:
 
         processed = 0
         checked = 0
-        with ThreadPoolExecutor(max_workers=8) as pool:
+        cached = 0
+        with ThreadPoolExecutor(max_workers=8, **scan_cache.workers()) as pool:
             def active():
                 return self._tv_scan.is_current(generation)
 
@@ -1131,10 +1132,18 @@ class TmdbService:
                     break
                 # Resolve ownership on one thread after network I/O. Concurrent
                 # queries on the same connection would serialize all workers.
-                ready = list(tv_store.completed(pool, fetch, batch, active))
+                hits = cache.read([show['tmdbId'] for show in batch])
+                ready = [(show, hits[show['tmdbId']]) for show in batch if show['tmdbId'] in hits]
+                missing = (show for show in batch if show['tmdbId'] not in hits)
+                fetched = [(show, task.result()) for show, task in tv_store.completed(pool, fetch, missing, active)]
+                if not active():
+                    break
+                cache.write([(show['tmdbId'], entries) for show, entries in fetched if isinstance(entries, list)])
+                ready.extend(fetched)
                 with db:
-                    for source, future in ready:
-                        entries = future.result()
+                    for source, entries in ready:
+                        if source['tmdbId'] in hits:
+                            cached += 1
                         if entries is None:
                             continue
                         processed += 1
@@ -1155,7 +1164,7 @@ class TmdbService:
                             generation,
                             processed=processed,
                             current_show=source.get('name', ''),
-                            franchises_found=checked,
+                            franchises_found=checked, cache_hits=cached, provider_hits=checked - cached,
                         )
                     self._store_recommendations(results, ready, owned_tmdb_ids, title_year, show_existing)
 
@@ -1176,8 +1185,7 @@ class TmdbService:
     @staticmethod
     def _store_recommendations(results, ready, owned, titles, show_existing):
         def candidates():
-            for source, future in ready:
-                entries = future.result()
+            for source, entries in ready:
                 if entries is None or isinstance(entries, TmdbMetadataError):
                     continue
                 for entry in entries:
@@ -1333,7 +1341,7 @@ class TmdbService:
         title_key = 'name' if media_type == 'tv' else 'title'
 
         for page in range(1, page_count + 1):
-            params = {'api_key': api_key, 'language': self._language, 'page': page}
+            params = {'api_key': api_key, 'language': scan_cache.language(self._language), 'page': page}
             if scan:
                 payload = self._request_scan_metadata(path, params)
             else:
@@ -1357,7 +1365,15 @@ class TmdbService:
                 not isinstance(row, dict)
                 or not isinstance(row.get(date_key) or '', str)
                 or not isinstance(row.get(title_key) or '', str)
-                or (scan and (type(row.get('id')) is not int or row['id'] <= 0))
+                or (scan and (
+                    type(row.get('id')) is not int or row['id'] <= 0
+                    or not isinstance(row.get(title_key), str) or not row[title_key].strip()
+                    or not isinstance(row.get('genre_ids') or [], list)
+                    or not isinstance(row.get('overview') or '', str)
+                    or not isinstance(row.get('poster_path') or '', str)
+                    or any(type(row.get(field, 0)) not in (int, float)
+                           for field in ('vote_count', 'vote_average', 'popularity'))
+                ))
                 for row in results
             ):
                 raise TmdbMetadataError(invalid_response)
@@ -1388,7 +1404,7 @@ class TmdbService:
                     "posterUrl": f"{self._image_base_url}{poster}" if poster else None,
                     "overview": movie.get("overview", ""),
                     "collectionName": "Similar TV Shows" if media_type == 'tv' else "Similar Movies",
-                    "owned": is_owned,
+                    **({} if scan else {"owned": is_owned}),
                     "voteAverage": movie.get("vote_average") or 0,
                     "voteCount": movie.get("vote_count") or 0,
                     "genreIds": movie.get("genre_ids") or [],

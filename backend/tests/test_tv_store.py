@@ -26,7 +26,7 @@ class SeriesStorageTests(TestCase):
         page = Future()
         page.set_result([dict(tmdbId=i, name=f'Episode {i}', releaseDate='2000-01-02')
                          for i in range(1, 505)])
-        ready = [(dict(name=name, libraries=[name]), page) for name in ('A', 'B')]
+        ready = [(dict(name=name, libraries=[name]), page.result()) for name in ('A', 'B')]
         for show_existing in (False, True):
             db = movie_store.workspace()
             self.addCleanup(db.close)

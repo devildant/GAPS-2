@@ -1,3 +1,4 @@
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
@@ -88,6 +89,8 @@ class TmdbTvProviderRouteTests(unittest.TestCase):
         self.app.tmdb_service.get_tv_external_ids_batch.assert_not_called()
 
     def test_recommendation_scan_attributes_each_group_to_its_seed_libraries(self):
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(patch('app.services.config_store.data_dir', return_value=folder))
         service = TmdbService.__new__(TmdbService)
         service._api_key = 'test-key'
         service._tv_scan = Mock()
