@@ -1138,7 +1138,8 @@ class TmdbService:
                 fetched = [(show, task.result()) for show, task in tv_store.completed(pool, fetch, missing, active)]
                 if not active():
                     break
-                cache.write([(show['tmdbId'], entries) for show, entries in fetched if isinstance(entries, list)])
+                cache.write(((show['tmdbId'], entries) for show, entries in fetched if isinstance(entries, list)),
+                            buffer=True)
                 ready.extend(fetched)
                 with db:
                     for source, entries in ready:

@@ -151,6 +151,17 @@ class ScanCacheTests(TestCase):
             self.assertFalse(self.recommendations([1]).error)
             self.assertEqual(fetch.call_count, 4)
 
+    def test_buffered_batches_have_no_open_writer_and_flush_on_exit(self):
+        with scan_cache.session() as policy, RecommendationCache(policy) as cache:
+            cache.write(((i, []) for i in range(513)), buffer=True)
+            self.assertFalse(cache.db.in_transaction)
+            self.assertEqual(len(cache.pending), 1)
+            with RecommendationCache(policy) as other:
+                other.write([(999, [])])
+                self.assertEqual(other.read([511, 512]), {511: []})
+        with scan_cache.session() as policy, RecommendationCache(policy) as cache:
+            self.assertEqual(cache.read([511, 512, 999]), {511: [], 512: [], 999: []})
+
     def test_full_database_rolls_back_batch_and_keeps_prior_valid_results(self):
         with scan_cache.session() as policy, RecommendationCache(policy) as cache:
             cache.write([(1, [])])
