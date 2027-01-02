@@ -67,6 +67,12 @@ def enabled():
     return policy is None or policy.ttl > 0
 
 
+def retention(default):
+    """Pruning uses the captured duration even on a forced refresh."""
+    policy = _current.get()
+    return policy.ttl if policy else default
+
+
 def cutoff(default=DEFAULT_DAYS * 86400):
     policy = _current.get()
     if policy and (policy.fresh or not policy.ttl):

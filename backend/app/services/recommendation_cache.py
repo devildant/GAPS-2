@@ -3,8 +3,9 @@
 import json
 import os
 import sqlite3
+import time
 
-from app.services import config_store, scan_cache, storage_errors
+from app.services import config_store, storage_errors
 
 FORMAT = 1
 
@@ -64,7 +65,7 @@ class RecommendationCache:
         try:
             for key, payload in self.db.execute(
                 f'SELECT id,payload FROM recommendations WHERE id IN ({marks}) AND language=? AND format=? AND at>=?',
-                (*ids, self.policy.language, FORMAT, scan_cache.cutoff()),
+                (*ids, self.policy.language, FORMAT, time.time() - self.policy.ttl),
             ):
                 try:
                     items = json.loads(payload)
@@ -72,7 +73,8 @@ class RecommendationCache:
                     continue
                 if isinstance(items, list) and all(
                     isinstance(row, dict) and type(row.get('tmdbId')) is int and row['tmdbId'] > 0
-                    and isinstance(row.get('name'), str) and isinstance(row.get('releaseDate'), str)
+                    and isinstance(row.get('name'), str) and row['name'].strip()
+                    and isinstance(row.get('releaseDate'), str) and isinstance(row.get('genreIds', []), list)
                     for row in items
                 ):
                     hits[key] = items

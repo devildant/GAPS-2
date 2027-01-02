@@ -398,10 +398,11 @@ class TvdbService:
         return scan_cache.cutoff(self._cache_ttl)
 
     def _prune(self):
-        if not self._cache_ttl:
+        ttl = scan_cache.retention(self._cache_ttl)
+        if not ttl:
             return
         expired = self._disk.execute(
-            'SELECT kind,id FROM entries WHERE at<? LIMIT 128', (time.time() - self._cache_ttl,)).fetchall()
+            'SELECT kind,id FROM entries WHERE at<? LIMIT 128', (time.time() - ttl,)).fetchall()
         self._disk.executemany('DELETE FROM members WHERE gid=?', [(k,) for kind, k in expired if kind == 'lists'])
         self._disk.executemany('DELETE FROM entries WHERE kind=? AND id=?', expired)
 

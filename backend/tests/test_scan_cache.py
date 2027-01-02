@@ -1,13 +1,18 @@
+import sqlite3
 import tempfile
+from contextlib import closing
+
+import requests
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from app.services import config_store, inventory_progress, scan_cache
 from app.services.tmdb_service import TmdbService, TmdbMovieLookupError, TmdbMetadataError
 from app.services.tvdb_service import TvdbService
+from app.services.recommendation_cache import RecommendationCache
 
 
 class ScanCacheTests(TestCase):
@@ -90,6 +95,71 @@ class ScanCacheTests(TestCase):
                 self.assertTrue(self.recommendations([1]).error)
             self.assertFalse(self.recommendations([1]).error)
             self.assertEqual(fetch.call_count, 4)
+
+    def test_error_responses_are_retried_with_limits_and_never_reused(self):
+        for status in (401, 403, 429, 500, 'timeout'):
+            with self.subTest(status=status), patch.object(self.tm._session, 'get') as get, \
+                    patch.object(self.tm, '_wait_for_metadata_rate_limit'), patch('time.sleep'):
+                if status == 'timeout':
+                    get.side_effect = requests.Timeout()
+                else:
+                    get.return_value = Mock(status_code=status, headers={'Retry-After': '1'})
+                self.assertTrue(self.recommendations([1]).error)
+                self.assertEqual(get.call_count, 1 if status in (401, 403) else 2)
+        with patch.object(self.tm, '_request_scan_metadata') as get:
+            for body in (dict(success=False, results=[]), dict(page=2, results=[]), dict(total_pages=-1, results=[]),
+                         dict(results=[dict(id=2, name='Invalid', genre_ids=[{}])])):
+                get.return_value = body
+                self.assertTrue(self.recommendations([1]).error)
+            get.return_value = dict(results=[])
+            self.assertFalse(self.recommendations([1]).error)
+            self.assertFalse(self.recommendations([1]).error)
+            self.assertEqual(get.call_count, 5)
+
+    def test_refresh_never_overwrites_a_newer_result_or_locks_during_fetch(self):
+        first = scan_cache.Policy(86400, 'en', time.time() - 10)
+        latest = scan_cache.Policy(86400, 'en', time.time(), True)
+        with RecommendationCache(first) as older, RecommendationCache(latest) as refresh:
+            older.write([(1, [])])
+            self.assertEqual(older.read([1]), {1: []})
+            self.assertEqual(refresh.read([1]), {})
+            self.assertFalse(older.db.in_transaction)
+            refresh.write([(1, [dict(tmdbId=2, releaseDate='', name='New')])])
+            older.write([(1, [])])
+            self.assertEqual(older.read([1])[1][0]['name'], 'New')
+            older.db.execute("UPDATE recommendations SET payload='{'")
+            older.db.commit()
+            self.assertEqual(older.read([1]), {})
+        with patch.object(self.tm, '_request_scan_metadata', return_value=dict(results=[])) as fetch:
+            self.recommendations([1])
+            self.recommendations([1])
+            fetch.assert_called_once()
+
+    def test_locked_corrupt_and_unwritable_cache_allow_uncached_scans(self):
+        path = Path(config_store.cache_path('tmdb_tv_recommendations.sqlite3'))
+        path.write_bytes(b'bad sqlite')
+        with patch.object(self.tm, '_request_scan_metadata', return_value=dict(results=[])) as fetch:
+            self.assertFalse(self.recommendations([1]).error)
+            self.assertTrue(list(path.parent.glob('*.damaged')))
+            with closing(sqlite3.connect(path)) as locked:
+                locked.execute('BEGIN EXCLUSIVE')
+                self.assertFalse(self.recommendations([1]).error)
+                locked.rollback()
+            for code in (28, 30):
+                with patch.object(config_store, 'cache_path', side_effect=OSError(code, 'simulated')):
+                    self.assertFalse(self.recommendations([1]).error)
+            self.assertFalse(self.recommendations([1]).error)
+            self.assertEqual(fetch.call_count, 4)
+
+    def test_full_database_rolls_back_batch_and_keeps_prior_valid_results(self):
+        with scan_cache.session() as policy, RecommendationCache(policy) as cache:
+            cache.write([(1, [])])
+            pages = cache.db.execute('PRAGMA page_count').fetchone()[0]
+            cache.db.execute(f'PRAGMA max_page_count={pages}')
+            cache.write([(2, []), (3, [dict(tmdbId=2, releaseDate='', name='x' * 65536)])])
+            self.assertIsNone(cache.db)
+        with scan_cache.session() as policy, RecommendationCache(policy) as cache:
+            self.assertEqual(cache.read([1, 2, 3]), {1: []})
 
     def test_expiry_in_buffers_on_disk_and_snapshot_in_network_threads(self):
         stamp = time.time() - 2 * 86400

@@ -43,10 +43,11 @@ class MovieCache:
             self.disable()
 
     def prune(self):
-        if not self.db or not self.ttl:
+        ttl = scan_cache.retention(self.ttl)
+        if not self.db or not ttl:
             return
         try:
-            cutoff = time.time() - self.ttl
+            cutoff = time.time() - ttl
             with self.db:
                 self.db.execute('DELETE FROM membership WHERE movie IN '
                                 '(SELECT movie FROM membership WHERE at<? LIMIT 256)', (cutoff,))

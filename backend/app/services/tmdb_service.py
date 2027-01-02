@@ -1368,7 +1368,9 @@ class TmdbService:
                 or (scan and (
                     type(row.get('id')) is not int or row['id'] <= 0
                     or not isinstance(row.get(title_key), str) or not row[title_key].strip()
-                    or not isinstance(row.get('genre_ids') or [], list)
+                    or (row.get('genre_ids') is not None and (
+                        not isinstance(row['genre_ids'], list) or any(type(g) is not int for g in row['genre_ids'])
+                    ))
                     or not isinstance(row.get('overview') or '', str)
                     or not isinstance(row.get('poster_path') or '', str)
                     or any(type(row.get(field, 0)) not in (int, float)
@@ -1376,6 +1378,11 @@ class TmdbService:
                 ))
                 for row in results
             ):
+                raise TmdbMetadataError(invalid_response)
+            if scan and (payload.get('success') is False or ('page' in payload and payload['page'] != page)
+                         or ('total_pages' in payload and (
+                             type(payload['total_pages']) is not int or payload['total_pages'] < int(bool(results))
+                         ))):
                 raise TmdbMetadataError(invalid_response)
             try:
                 total_pages = int(payload.get('total_pages') or 1)

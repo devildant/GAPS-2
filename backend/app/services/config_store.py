@@ -641,7 +641,7 @@ def cache_path(name):
             source.rename(target)
         if target.is_file():
             try:
-                with closing(sqlite3.connect(target.as_uri() + '?mode=ro', uri=True)) as db:
+                with closing(sqlite3.connect(target.as_uri() + '?mode=ro', uri=True, timeout=0.25)) as db:
                     db.execute('SELECT name FROM sqlite_master LIMIT 1').fetchone()
             except sqlite3.DatabaseError as error:
                 if getattr(error, 'sqlite_errorcode', 0) & 255 in (11, 26):  # CORRUPT, NOTADB
