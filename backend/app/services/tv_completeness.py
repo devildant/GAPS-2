@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import date, datetime, timezone
 
-from app.services import config_store, episode_pages, episode_store, movie_store, orphans
+from app.services import config_store, episode_pages, episode_store, inventory_progress, movie_store, orphans
 from app.services.media_servers import server_scope
 from app.services.redaction import redact_sensitive_text
 from app.services.tmdb_service import TmdbEpisodeMetadataError
@@ -301,13 +301,20 @@ class TvCompletenessService:
             check = self._running[scope].check
             catalog = episode_store.Catalog(db, check=check)
             complete = True
-            for library in libraries:
+            def update(**values):
                 check()
-                inventory, error = media.get_show_inventory(library, refresh=True, cache_result=False)
+                with self._lock:
+                    self._progress[scope] = dict(currentShow='', **values)
+
+            for index, library in enumerate(libraries, 1):
+                check()
+                with inventory_progress.library(library, index, len(libraries), 'tv', update):
+                    inventory, error = media.get_show_inventory(library, refresh=True, cache_result=False)
                 check()
                 if error:
                     raise CompletenessError(f'Could not load shows in "{library}".')
-                _, error = media.get_library_episodes(library, sink=catalog)
+                with inventory_progress.library(library, index, len(libraries), 'episode', update):
+                    _, error = media.get_library_episodes(library, sink=catalog)
                 check()
                 if error:
                     raise CompletenessError(f'Could not load episodes in "{library}".')

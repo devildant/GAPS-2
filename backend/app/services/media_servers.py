@@ -8,6 +8,8 @@ server type is a one-line change instead of editing every blueprint.
 import hashlib
 from contextvars import ContextVar
 
+from app.services import inventory_progress
+
 scan_scope = ContextVar('scan_scope', default=None)
 DISCONNECTED_SCAN_SCOPE = '0' * 64
 
@@ -76,8 +78,10 @@ def load_scan_library_cache(app, source, names, media_type):
 
     fetch = service.get_show_inventory if media_type == 'tv' else service.get_movie_inventory
     inventory = {}
-    for name in dict.fromkeys(names):
-        library, error = fetch(name, refresh=True)
+    unique = list(dict.fromkeys(names))
+    for index, name in enumerate(unique, 1):
+        with inventory_progress.library(name, index, len(unique), media_type):
+            library, error = fetch(name, refresh=True)
         if error or not library:
             return None, f'Could not load library "{name}": {error or "No inventory returned"}'
         inventory[name] = library

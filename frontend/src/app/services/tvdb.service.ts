@@ -48,7 +48,7 @@ export interface TvdbShowGaps extends MovieSnapshot {
 
 export interface TvdbScanProgress extends MovieSnapshot {
   status: 'idle' | 'scanning' | 'done' | 'error' | 'cancelled';
-  phase: 'shows' | 'franchises' | 'titles';
+  phase: 'inventory' | 'shows' | 'franchises' | 'titles';
   processed: number;
   total: number;
   current_show: string;

@@ -6,7 +6,7 @@ import plexapi
 from plexapi.myplex import MyPlexPinLogin, MyPlexAccount
 from plexapi.server import PlexServer
 
-from app.services import config_store, movie_store, tv_store
+from app.services import config_store, inventory_progress, movie_store, tv_store
 from app.services.audio_inventory import plex_pages
 from app.services.build_info import VERSION
 from app.services.poster_urls import poster_url
@@ -403,8 +403,9 @@ class PlexService:
                     'tvdbId': tvdb_id,
                 }
 
-            for page, _ in plex_pages(server, library, 'movie', lambda: None, item_limit=None):
+            for page, total in plex_pages(server, library, 'movie', lambda: None, item_limit=None):
                 builder.add(page, lambda item: item.ratingKey, convert)
+                inventory_progress.page(len(page), total)
 
             with self._movies_cache_lock:
                 if self._active_server is not connection:
@@ -489,8 +490,9 @@ class PlexService:
                     'tvdbId': tvdb_id,
                 }
 
-            for page, _ in plex_pages(server, library, 'show', lambda: None, item_limit=None):
+            for page, total in plex_pages(server, library, 'show', lambda: None, item_limit=None):
                 builder.add(map(convert, page))
+                inventory_progress.page(len(page), total)
             inventory = builder.result()
             with self._shows_cache_lock:
                 if self._active_server is not connection:
@@ -511,13 +513,14 @@ class PlexService:
             return None, 'No active Plex server'
         library = server.library.section(library_name)
         if sink is not None:
-            for page, _ in plex_pages(server, library, 'episode', lambda: None, item_limit=None):
+            for page, total in plex_pages(server, library, 'episode', lambda: None, item_limit=None):
                 sink.items({
                     'Id': ep.ratingKey,
                     'SeriesId': str(ep.grandparentRatingKey) if ep.grandparentRatingKey is not None else None,
                     'ParentIndexNumber': ep.parentIndex,
                     'IndexNumber': ep.index,
                 } for ep in page)
+                inventory_progress.page(len(page), total)
             return {}, None
         episodes = {}
         for episode in library.search(libtype='episode'):

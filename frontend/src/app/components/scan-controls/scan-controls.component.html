@@ -39,13 +39,18 @@
             {{ (scan.cancelling ? 'scanControls.cancelling' : 'scanControls.cancelScan') | translate }}
           </button>
         </div>
-        <p *ngIf="scan.progress?.libraries?.length" class="scan-help">{{ scan.progress?.libraries?.join(', ') }}</p>
-        <ng-container *ngIf="scan.progress?.status === 'scanning' && !scan.starting">
+        <p *ngIf="scan.progress?.library" class="scan-help">{{ scan.progress?.library }} ·
+          {{ 'scan.library' | translate:{ index: scan.progress?.library_index, total: scan.progress?.library_count } }}</p>
+        <p *ngIf="!scan.progress?.library && scan.progress?.libraries?.length" class="scan-help">{{ scan.progress?.libraries?.join(', ') }}</p>
+        <ng-container *ngIf="scan.progress?.status === 'scanning'">
           <app-scan-progress-bar #bar
             [label]="'scanControls.progress' | translate:{ media: (scan.label | translate), phase: (phase(scan) | translate) }"
             [processed]="scan.progress?.processed" [total]="scan.progress?.total" />
           <p class="scan-help mt-2" *ngIf="scan.progress?.total">
             {{ scan.progress?.processed }} / {{ scan.progress?.total }} ({{ bar.roundedPercent() }}%)
+          </p>
+          <p class="scan-help" *ngIf="!scan.progress?.total && scan.progress?.processed">
+            {{ scan.progress?.processed }} {{ (scan.type === 'movie' ? 'scan.movies' : 'scan.shows') | translate }}
           </p>
           <p class="current-title">{{ scan.progress?.current_movie || scan.progress?.current_show }}</p>
         </ng-container>

@@ -3,7 +3,7 @@ import threading
 from urllib.parse import quote
 import requests
 from app.models.media_connection import ItemServerConnection
-from app.services import config_store, movie_store, tv_store
+from app.services import config_store, inventory_progress, movie_store, tv_store
 from app.services.poster_urls import poster_url
 
 logger = logging.getLogger(__name__)
@@ -260,6 +260,7 @@ class JellyfinService:
                     guard = guard or movie_store.PageGuard()
                     guard.check(item.get('Id') or item for item in page)
                 page_sink(page)
+                inventory_progress.page(len(page), reported)
             else:
                 items.extend(page)
             if not page:

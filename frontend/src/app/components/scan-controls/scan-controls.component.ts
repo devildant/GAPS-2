@@ -3,7 +3,7 @@ import { Component, DestroyRef, EventEmitter, OnInit, Output } from '@angular/co
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterModule } from '@angular/router';
 import { forkJoin, interval, merge, Observable, of, Subject } from 'rxjs';
-import { catchError, exhaustMap, filter, finalize, map, timeout } from 'rxjs/operators';
+import { catchError, exhaustMap, finalize, map, timeout } from 'rxjs/operators';
 import { ActiveServer, ActiveServerService } from '../../services/active-server.service';
 import { PreferencesService } from '../../services/preferences.service';
 import { RecommendationService } from '../../services/recommendation.service';
@@ -60,7 +60,6 @@ export class ScanControlsComponent implements OnInit {
   ngOnInit(): void {
     for (const scan of this.scans) {
       merge(of(null), interval(2500), scan.refresh).pipe(
-        filter(() => !scan.starting),
         exhaustMap(() => {
           const revision = scan.revision;
            const status = scan.type === 'tv' ? this.tv.getScanStatus(scan.provider) : this.movies.getScanStatus();
@@ -75,7 +74,7 @@ export class ScanControlsComponent implements OnInit {
         }),
         takeUntilDestroyed(this.destroyRef),
       ).subscribe(({ progress, revision }) => {
-        if (!progress || scan.starting || revision !== scan.revision) return;
+        if (!progress || revision !== scan.revision || (scan.starting && progress.phase !== 'inventory')) return;
         const wasRunning = scan.progress?.status === 'scanning';
         scan.pollError = '';
         scan.progress = progress;
@@ -148,6 +147,7 @@ export class ScanControlsComponent implements OnInit {
     const libraries = this.selected.filter(library => this.libraries.includes(library));
     if (!libraries.length) return;
     scan.starting = true;
+    scan.progress = null;
     scan.revision++;
     scan.visible = true;
     scan.error = '';
@@ -157,6 +157,7 @@ export class ScanControlsComponent implements OnInit {
         .pipe(map(result => result.provider));
     start$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: provider => {
+        scan.revision++;
         scan.provider = provider;
         scan.starting = false;
         scan.progress = { status: 'scanning', total: 0, processed: 0, libraries, error: null, completed_at: null };
@@ -187,7 +188,7 @@ export class ScanControlsComponent implements OnInit {
   }
 
   phase(scan: ScanState): string {
-    if (scan.starting) return 'scanControls.loadingLibraries';
+    if (scan.starting || scan.progress?.phase === 'inventory') return 'scanControls.loadingLibraries';
     if (scan.cancelling) return 'scanControls.cancelling';
     if (scan.progress?.status === 'done') return 'scanControls.complete';
     if (scan.progress?.status === 'cancelled') return 'scanControls.cancelled';

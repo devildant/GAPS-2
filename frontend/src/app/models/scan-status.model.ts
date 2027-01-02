@@ -9,5 +9,8 @@ export interface ScanStatus {
   current_movie?: string;
   current_show?: string;
   provider?: 'tvdb' | 'tmdb';
-  phase?: 'shows' | 'franchises' | 'titles';
+  library?: string;
+  library_index?: number;
+  library_count?: number;
+  phase?: 'inventory' | 'shows' | 'franchises' | 'titles';
 }

@@ -21,7 +21,7 @@ it cannot change the manual scan's progress. A real (int) generation is guarded
 import logging
 import threading
 
-from app.services import config_store, movie_store
+from app.services import config_store, inventory_progress, movie_store
 from app.services.media_servers import scan_scope
 from app.services.redaction import redact_sensitive_text
 
@@ -147,10 +147,27 @@ class ScanProgressTracker:
                 return dict(self._completed)
         return persisted
 
+    def reserve_inventory(self, libraries):
+        with self._lock:
+            if self._progress['status'] == 'scanning' and self._scope == scan_scope.get():
+                return None
+            self._generation += 1
+            self._scope = scan_scope.get()
+            self._progress = dict(self._base_progress(), status='scanning', phase='inventory',
+                                  libraries=list(libraries))
+            return self._generation
+
+    def release_inventory(self, generation):
+        # A successful handoff has already advanced the generation in begin().
+        with self._lock:
+            if self._generation == generation:
+                self._progress = self._base_progress()
+
     def begin(self, *, total: int, total_owned: int, libraries: list[str]) -> int:
         """Start a new scan generation and return its token. Bumps the token
         first so any still-winding-down previous scan stops and is ignored."""
         with self._lock:
+            inventory_progress.check(self, self._generation)
             self._generation += 1
             self._scope = scan_scope.get()
             self._progress = self._base_progress()

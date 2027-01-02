@@ -7,6 +7,8 @@
           <span>{{ number(processed()) }} / {{ number(total()) }} {{ unit() }}</span>
           <strong>{{ percent() }} %</strong>
         </div>
+      } @else if (processed() && unit()) {
+        <div class="quantity">{{ number(processed()) }} {{ unit() }}</div>
       }
     </div>
     <app-scan-progress-bar [label]="phase()" [processed]="processed()" [total]="total()" />

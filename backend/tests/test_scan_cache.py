@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
-from app.services import config_store, scan_cache
+from app.services import config_store, inventory_progress, scan_cache
 from app.services.tmdb_service import TmdbService, TmdbMovieLookupError, TmdbMetadataError
 from app.services.tvdb_service import TvdbService
 
@@ -28,6 +28,29 @@ class ScanCacheTests(TestCase):
         config_store.put('preferences', dict(scanCacheDays=days, language=language))
         self.tm.reload_preferences()
         self.tv.reload_preferences()
+
+    def test_inventory_pages_are_scoped_and_cancel_prevents_handoff(self):
+        tracker = self.tm._tv_scan
+        generation = tracker.reserve_inventory(['TV', 'Archive'])
+        self.assertIsNone(tracker.reserve_inventory(['TV']))
+        with inventory_progress.reserve(tracker, generation):
+            with inventory_progress.library('TV', 1, 2, 'tv'):
+                inventory_progress.page(25, None)
+                self.assertEqual(tracker.snapshot['processed'], 25)
+                self.assertEqual(tracker.snapshot['total'], 0)
+                self.assertNotEqual(self.tm._scan.snapshot['status'], 'scanning')
+            with inventory_progress.library('Archive', 2, 2, 'tv'):
+                inventory_progress.page(5, 12)
+                inventory_progress.page(4, 12)
+                self.assertEqual(tracker.snapshot['processed'], 9)
+                self.assertEqual(tracker.snapshot['total'], 12)
+                self.assertEqual(tracker.snapshot['library_index'], 2)
+                self.assertTrue(tracker.cancel())
+                with self.assertRaises(inventory_progress.Cancelled):
+                    tracker.begin(total=9, total_owned=9, libraries=['TV'])
+        tracker.release_inventory(generation)
+        self.assertEqual(tracker.snapshot['status'], 'cancelled')
+        self.assertIsNotNone(tracker.reserve_inventory(['TV']))
 
     def recommendations(self, ids, owned=(), libraries=('TV',)):
         return self.tm.find_tv_recommendation_gaps(

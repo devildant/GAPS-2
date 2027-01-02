@@ -23,11 +23,15 @@
       (start)="scan()" (stop)="stopScan()" />
     <app-scan-panel library-details class="scan-details" [running]="scanning" [refreshing]="loading" [stopping]="stopping" (resume)="checkForUpdates()"
       [refreshDisabled]="saving || loadingPage || !!pendingAction" (refresh)="refresh()"
-      [phase]="(status?.progress?.total ? 'scan.episodes' : 'scan.loading') | translate"
+      [phase]="(status?.progress?.library || !status?.progress?.total ? 'scan.loading' : 'scan.episodes') | translate"
       [processed]="status?.progress?.processed" [total]="status?.progress?.total"
-      [unit]="'tvCompleteness.showsChecked' | translate">
+      [unit]="(status?.progress?.inventory_kind === 'episode' ? 'scan.audioEpisodes' :
+        status?.progress?.library ? 'scan.shows' : 'tvCompleteness.showsChecked') | translate">
       <div scan-info>
-        @if (status?.progress?.currentShow; as current) { TMDB · {{ current }} }
+        @if (status?.progress?.library; as library) {
+          {{ library }} · {{ 'scan.library' | translate:{ index: status?.progress?.library_index, total: status?.progress?.library_count } }}
+        }
+        @else if (status?.progress?.currentShow; as current) { TMDB · {{ current }} }
         @else { {{ 'tvCompleteness.checkingEpisodeAvailabilityAgainstTmdb' | translate }} }
       </div>
       <div scan-last role="status">

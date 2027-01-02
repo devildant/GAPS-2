@@ -1,6 +1,23 @@
 from flask import current_app, jsonify
 
-from app.services import movie_store
+from app.services import inventory_progress, movie_store
+
+
+def start_with_inventory(tracker, names, start, *args):
+    """Expose progress while keeping the POST response and validation synchronous."""
+    generation = tracker.reserve_inventory(names)
+    if generation is None:
+        return jsonify(error='A scan is already in progress'), 409
+    try:
+        with inventory_progress.reserve(tracker, generation):
+            response = start(*args)
+            if not tracker.is_current(generation) and tracker.snapshot.get('status') == 'cancelled':
+                return jsonify(status='cancelled')
+            return response
+    except inventory_progress.Cancelled:
+        return jsonify(status='cancelled')
+    finally:
+        tracker.release_inventory(generation)
 
 
 def _chunks(prefix, rows, dumps, transform):

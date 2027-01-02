@@ -78,7 +78,8 @@
           [unit]="(scanProgress?.unit || 'scan.titles') | translate" [processed]="scanProgress?.processed" [total]="scanProgress?.total">
           <div scan-info>
             @if (scanProgress; as progress) {
-              {{ progress.groupsFound }} {{ progress.groupsLabel }}
+              @if (progress.inventory) { {{ progress.inventory }} }
+              @else { {{ progress.groupsFound }} {{ progress.groupsLabel }} }
               @if (progress.cached || progress.fetched) {
                 · {{ 'recommended.cacheSummary' | translate:{ cached: progress.cached, fetched: progress.fetched, provider: scanProvider } }}
               }

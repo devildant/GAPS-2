@@ -86,6 +86,7 @@ interface CompletedScan {
 }
 
 interface UnifiedProgress {
+  inventory?: string;
   cached?: number;
   fetched?: number;
   label: string;
@@ -1167,6 +1168,7 @@ export class RecommendedComponent implements OnInit, OnDestroy {
 
     const scanLibraries = [...this.selectedLibraries];
     this.downloaderLibraries = [...scanLibraries];
+    this.monitorInventory();
 
     if (this.mediaType === 'tv') {
       this.tvdb.startScan({
@@ -1195,6 +1197,21 @@ export class RecommendedComponent implements OnInit, OnDestroy {
       error: err => {
         this.finishUnsuccessfulScan(err.error?.error || this.i18n.translate('recommended.startScanError'));
       },
+    });
+  }
+
+  private monitorInventory(): void {
+    // The start request validates every library before returning. Ignore a
+    // previous run's status until this request has acquired its inventory.
+    this.stopPolling();
+    this.pollSub = timer(500, 1000).pipe(
+      exhaustMap(() => (this.mediaType === 'tv' ? this.tvdb.getScanStatus(this.tvProvider)
+        : this.recommendationService.getScanStatus()).pipe(timeout(10000), catchError(() => of(null)))),
+      takeUntil(this.resultsChanged$), takeUntil(this.destroy$),
+    ).subscribe(state => {
+      if (state?.phase === 'inventory' && state.status === 'scanning') {
+        this.scanProgress = this.normalizeProgress(state);
+      }
     });
   }
 
@@ -1267,6 +1284,15 @@ export class RecommendedComponent implements OnInit, OnDestroy {
     const counts = { cached: p.cache_hits ?? 0, fetched: p.provider_hits ?? 0 };
     const processed = p.processed || 0;
     const total = p.total || 0;
+    if (p.phase === 'inventory') {
+      const library = this.i18n.translate('scan.library', { index: p.library_index, total: p.library_count });
+      return {
+        label: this.i18n.translate('scan.loading'), processed, total,
+        unit: this.mediaType === 'tv' ? 'scan.shows' : 'scan.movies',
+        inventory: p.library ? p.library + ' · ' + library : ' ',
+        groupsFound: 0, groupsLabel: '', currentLabel: '',
+      };
+    }
 
     if (this.mediaType === 'tv') {
       const phase = p.phase || 'shows';

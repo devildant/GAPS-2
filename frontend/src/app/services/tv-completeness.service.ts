@@ -70,7 +70,10 @@ export interface CompletenessStatus {
   window?: EpisodeWindow;
   scanning: boolean;
   error: string | null;
-  progress?: { processed: number; total: number; currentShow: string } | null;
+  progress?: {
+    processed: number; total: number; currentShow: string;
+    library?: string; library_index?: number; library_count?: number; inventory_kind?: 'tv' | 'episode';
+  } | null;
   exclusions: EpisodeExclusion[];
   result: {
     libraries: string[];

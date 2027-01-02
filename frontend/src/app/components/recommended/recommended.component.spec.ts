@@ -75,11 +75,11 @@ describe('RecommendedComponent', () => {
     activeServerService = jasmine.createSpyObj('ActiveServerService', ['getActive']);
     libraryService = jasmine.createSpyObj('LibraryService', ['getMovies', 'getShows']);
     recommendationService = jasmine.createSpyObj('RecommendationService', [
-      'getGapsForMovie', 'moviePage', 'movieAction', 'startScan', 'getScanProgress', 'cancelScan', 'getIgnored',
+      'getGapsForMovie', 'moviePage', 'movieAction', 'startScan', 'getScanStatus', 'getScanProgress', 'cancelScan', 'getIgnored',
       'addIgnored', 'removeIgnored', 'addIgnoredBulk', 'removeIgnoredBulk',
     ]);
     tvdbService = jasmine.createSpyObj('TvdbService', [
-      'getConfig', 'getShowGaps', 'startScan', 'getScanProgress', 'cancelScan', 'getIgnored',
+      'getConfig', 'getShowGaps', 'startScan', 'getScanStatus', 'getScanProgress', 'cancelScan', 'getIgnored',
       'addIgnored', 'removeIgnored', 'addIgnoredBulk', 'removeIgnoredBulk',
     ]);
     preferencesService = jasmine.createSpyObj('PreferencesService', ['load', 'save']);
@@ -1837,6 +1837,26 @@ describe('RecommendedComponent', () => {
     expect((component as any).normalizeProgress({ processed: 4, cache_hits: 3, provider_hits: 1 }))
       .toEqual(jasmine.objectContaining({ cached: 3, fetched: 1 }));
   });
+
+  it('shows real page counts before the scan POST completes and ignores old completions', fakeAsync(() => {
+    const pending = new Subject<any>();
+    recommendationService.startScan.and.returnValue(pending);
+    recommendationService.getScanStatus.and.returnValues(of({ status: 'done' } as any), of({
+      status: 'scanning', phase: 'inventory', processed: 15, total: 40,
+      library: 'Films', library_index: 1, library_count: 2,
+    } as any));
+    component.selectedLibraries = ['Films', 'Archive'];
+    component.scanLibrary();
+    tick(500);
+    expect(component.scanProgress).toBeNull();
+    tick(1000);
+    expect(component.scanProgress?.inventory).toContain('Films');
+    expect(component.scanProgress?.processed).toBe(15);
+    expect(component.scanProgress?.total).toBe(40);
+    component.clearResults();
+    tick(2000);
+    expect(recommendationService.getScanStatus).toHaveBeenCalledTimes(2);
+  }));
 
   it('scanLibrary with freshScan=true should show confirmation first', () => {
     component.scanLibrary(true);
