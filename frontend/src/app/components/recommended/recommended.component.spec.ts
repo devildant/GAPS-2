@@ -1820,6 +1820,24 @@ describe('RecommendedComponent', () => {
     expect(component.errorMessage).toBe('');
   });
 
+  it('confirms a full TMDB TV refresh and keeps cache counters separate', () => {
+    component.mediaType = 'tv';
+    component.tvProvider = 'tmdb';
+    (component as any).configuredTvProvider = 'tmdb';
+    component.selectedLibraries = ['TV'];
+    tvdbService.startScan.and.returnValue(new Subject<never>());
+    component.scanLibrary(true);
+    component.onFreshScanCancel();
+    expect(tvdbService.startScan).not.toHaveBeenCalled();
+    component.scanLibrary(true);
+    component.onFreshScanConfirm();
+    expect(tvdbService.startScan).toHaveBeenCalledWith(jasmine.objectContaining({
+      freshScan: true, provider: 'tmdb', libraryNames: ['TV'],
+    }));
+    expect((component as any).normalizeProgress({ processed: 4, cache_hits: 3, provider_hits: 1 }))
+      .toEqual(jasmine.objectContaining({ cached: 3, fetched: 1 }));
+  });
+
   it('scanLibrary with freshScan=true should show confirmation first', () => {
     component.scanLibrary(true);
     expect(component.showFreshScanConfirm).toBeTrue();

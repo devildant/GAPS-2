@@ -79,10 +79,13 @@
           <div scan-info>
             @if (scanProgress; as progress) {
               {{ progress.groupsFound }} {{ progress.groupsLabel }}
+              @if (progress.cached || progress.fetched) {
+                · {{ 'recommended.cacheSummary' | translate:{ cached: progress.cached, fetched: progress.fetched, provider: scanProvider } }}
+              }
               @if (progress.currentLabel) { · {{ 'recommended.checkingTitle' | translate }} {{ progress.currentLabel }} }
             }
-            @if (freshScanActive) {
-              {{ 'recommended.cacheCleared' | translate:{ provider: (mediaType === 'tv' && tvProvider === 'tvdb' ? 'TheTVDB' : 'TMDB') } }}
+            @if (freshScanActive && !scanProgress?.fetched) {
+              {{ 'recommended.refreshingCache' | translate:{ provider: scanProvider } }}
             }
             @if (incrementalActive) { {{ 'recommended.quickUpdateProgress' | translate }} }
           </div>
@@ -98,7 +101,7 @@
               }
             </ng-template>
           </div>
-          <button scan-options *ngIf="mediaType === 'movie' || tvProvider === 'tvdb'" type="button" class="btn btn-link btn-sm advanced-toggle p-0"
+          <button scan-options type="button" class="btn btn-link btn-sm advanced-toggle p-0"
                   (click)="showAdvanced = !showAdvanced"
                   [attr.aria-expanded]="showAdvanced" aria-controls="scan-options">
             <span class="advanced-caret" [class.open]="showAdvanced">▸</span>
@@ -106,7 +109,7 @@
           </button>
         </app-scan-panel>
 
-        <div *ngIf="showAdvanced && (mediaType === 'movie' || tvProvider === 'tvdb')" id="scan-options" class="scan-options mt-3">
+        <div *ngIf="showAdvanced" id="scan-options" class="scan-options mt-3">
           <div class="scan-option-row">
             <div>
               <h6 class="mb-1">{{ 'recommended.fullRescan' | translate }}</h6>

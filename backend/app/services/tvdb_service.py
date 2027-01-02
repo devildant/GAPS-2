@@ -676,7 +676,7 @@ class TvdbService:
                            (sid, json.dumps({k: v for k, v in meta.items() if k != 'lists'})))
 
         def phase(name, table, getter):
-            self._scan.update(generation, phase=name, total=count(table), processed=0)
+            self._scan.update(generation, phase=name, total=count(table), processed=0, cache_hits=0, provider_hits=0)
             denied = threading.Event()
 
             def lookup(sid):
@@ -689,7 +689,7 @@ class TvdbService:
                         denied.set()
                     return error
 
-            processed = 0
+            processed = cached = fetched = 0
             last = None
             while active():
                 # No open cursor or transaction when submitting network work.
@@ -709,7 +709,11 @@ class TvdbService:
                 with db:
                     for sid, value in ready:
                         processed += 1
-                        self._scan.update(generation, processed=processed)
+                        if sid in hits:
+                            cached += 1
+                        elif value is not None and not isinstance(value, TvdbScanError):
+                            fetched += 1
+                        self._scan.update(generation, processed=processed, cache_hits=cached, provider_hits=fetched)
                         yield sid, value
 
         total = count('seeds')

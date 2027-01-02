@@ -126,12 +126,12 @@ def find(service, api_key, movies, owned, show_existing, generation, prior, work
         fallback = movie_store.IdSet()
         keys = prior['_keys'] if prior else None
         encode = json.JSONEncoder(separators=(',', ':')).encode
-        processed = 0
+        processed = cached_count = fetched_count = 0
         fallback_titles = None
         unknown = False
 
         def resolve(pool, additions):
-            nonlocal processed
+            nonlocal processed, cached_count, fetched_count
             selected = ((i, m) for i, m in enumerate(movies)
                         if keys is None or (service._movie_key(m) not in keys) == additions)
             for batch in movie_store.batches(selected, 256):
@@ -153,6 +153,11 @@ def find(service, api_key, movies, owned, show_existing, generation, prior, work
                         continue
                     mid, group, error = outcome
                     processed += 1
+                    if mid and error is None:
+                        if mid in cached:
+                            cached_count += 1
+                        else:
+                            fetched_count += 1
                     if mid:
                         ids.append(mid)
                     elif movie.get('name'):
@@ -167,7 +172,8 @@ def find(service, api_key, movies, owned, show_existing, generation, prior, work
                 if rows:
                     with db:
                         movie_store.insert_batches(db, 'INSERT INTO resolved', rows, 128)
-                service._scan.update(generation, processed=processed, current_movie=batch[-1][1].get('name', ''))
+                service._scan.update(generation, processed=processed, current_movie=batch[-1][1].get('name', ''),
+                                     cache_hits=cached_count, provider_hits=fetched_count)
             total = db.execute('SELECT count(DISTINCT group_id) FROM resolved').fetchone()[0]
             service._scan.update(generation, collections_found=total)
 

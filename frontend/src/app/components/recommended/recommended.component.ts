@@ -86,6 +86,8 @@ interface CompletedScan {
 }
 
 interface UnifiedProgress {
+  cached?: number;
+  fetched?: number;
   label: string;
   unit: string;
   processed: number;
@@ -503,8 +505,12 @@ export class RecommendedComponent implements OnInit, OnDestroy {
     return this.completedScan?.libraries ?? [];
   }
 
+  get scanProvider(): string {
+    return this.mediaType === 'tv' && this.tvProvider === 'tvdb' ? 'TheTVDB' : 'TMDB';
+  }
+
   get freshScanMessage(): string {
-    const provider = this.mediaType === 'tv' && this.tvProvider === 'tvdb' ? 'TheTVDB' : 'TMDB';
+    const provider = this.scanProvider;
     return this.i18n.translate(
       this.mediaType === 'tv' ? 'recommended.fullRescanTvMessage' : 'recommended.fullRescanMovieMessage',
       { provider },
@@ -1258,6 +1264,7 @@ export class RecommendedComponent implements OnInit, OnDestroy {
   }
 
   private normalizeProgress(p: any): UnifiedProgress {
+    const counts = { cached: p.cache_hits ?? 0, fetched: p.provider_hits ?? 0 };
     const processed = p.processed || 0;
     const total = p.total || 0;
 
@@ -1271,7 +1278,7 @@ export class RecommendedComponent implements OnInit, OnDestroy {
       return {
         label: phaseLabel,
         unit: phase === 'shows' ? 'scan.shows' : phase === 'franchises' ? 'scan.franchises' : 'scan.titles',
-        processed, total,
+        ...counts, processed, total,
         currentLabel: phase === 'shows' ? (p.current_show || '') : '',
         groupsFound: p.franchises_found || 0,
         groupsLabel: this.i18n.translate(this.tvProvider === 'tmdb'
@@ -1283,7 +1290,7 @@ export class RecommendedComponent implements OnInit, OnDestroy {
     return {
       label: this.i18n.translate('recommended.scanningMovies'),
       unit: 'scan.movies',
-      processed, total,
+      ...counts, processed, total,
       currentLabel: p.current_movie || '',
       groupsFound: p.collections_found || 0,
       groupsLabel: this.i18n.translate('recommended.collectionsFound'),
