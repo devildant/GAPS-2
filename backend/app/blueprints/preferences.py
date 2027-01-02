@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, request, current_app
 from app.models.language import SUPPORTED_LANGUAGES, normalize_language
-from app.services import config_store
+from app.services import config_store, scan_cache
 
 preferences_bp = Blueprint('preferences', __name__)
 
@@ -20,6 +20,7 @@ DEFAULTS = {
     'posterPrefetch': False,
     'imageCacheEnabled': False,
     'mediaServerTimeout': 30,
+    'scanCacheDays': scan_cache.DEFAULT_DAYS,
     # Rating/vote thresholds for scheduled notifications. Scan results retain
     # all titles; the Missing page stores its own reversible display filters.
     'qualityFilterEnabled': False,
@@ -51,6 +52,8 @@ def _saved_preferences():
     saved.pop('port', None)
     saved.pop('autoOpenBrowser', None)
     saved['language'] = normalize_language(saved.get('language'))
+    if not scan_cache.valid_days(saved.get('scanCacheDays')):
+        saved['scanCacheDays'] = scan_cache.DEFAULT_DAYS
     return saved
 
 
@@ -68,6 +71,8 @@ def get_preferences():
 @preferences_bp.route('', methods=['POST'])
 def save_preferences():
     data = request.get_json() or {}
+    if not isinstance(data, dict) or ('scanCacheDays' in data and not scan_cache.valid_days(data['scanCacheDays'])):
+        return jsonify(error='Scan cache duration must be a non-negative integer in days.'), 400
     if 'language' in data and data['language'] not in SUPPORTED_LANGUAGES:
         return jsonify({'error': 'Unsupported language. Choose English or French.'}), 400
     if 'tvMetadataProvider' in data and data['tvMetadataProvider'] not in ('tvdb', 'tmdb'):

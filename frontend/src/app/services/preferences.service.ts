@@ -30,6 +30,7 @@ export interface UserPreferences {
   posterPrefetch: boolean;
   imageCacheEnabled: boolean;
   mediaServerTimeout: number;
+  scanCacheDays: number;
   qualityFilterEnabled: boolean;
   minRating: number;
   minVoteCount: number;
@@ -58,6 +59,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   posterPrefetch: false,
   imageCacheEnabled: false,
   mediaServerTimeout: 30,
+  scanCacheDays: 7,
   qualityFilterEnabled: false,
   minRating: 0,
   minVoteCount: 0,

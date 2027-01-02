@@ -72,7 +72,7 @@ export class UserPreferencesSettingsComponent implements OnInit {
   ngOnInit(): void {
     this.preferencesService.load().subscribe({
       next: (prefs) => {
-        this.prefs = { ...prefs };
+        this.prefs = { ...DEFAULT_PREFERENCES, ...prefs };
         this.loading = false;
       },
       error: () => {
@@ -88,7 +88,12 @@ export class UserPreferencesSettingsComponent implements OnInit {
     });
   }
 
+  get invalidCacheDays(): boolean {
+    return !Number.isSafeInteger(this.prefs.scanCacheDays) || this.prefs.scanCacheDays < 0;
+  }
+
   save(): void {
+    if (this.invalidCacheDays || this.saving) return;
     this.saving = true;
     this.saved = false;
     this.preferencesService.save(this.prefs).subscribe({

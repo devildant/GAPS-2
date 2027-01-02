@@ -53,6 +53,23 @@ describe('UserPreferencesSettingsComponent', () => {
     expect(component.prefs.mediaServerTimeout).toBe(30);
   }));
 
+  it('validates whole cache days and allows disabling the cache', fakeAsync(() => {
+    initComponent();
+    expect(component.prefs.scanCacheDays).toBe(7);
+    for (const days of [-1, 0.5, NaN, Number.MAX_SAFE_INTEGER + 1]) {
+      component.prefs.scanCacheDays = days;
+      component.save();
+      httpMock.expectNone(`${environment.apiUrl}/preferences`);
+    }
+    component.prefs.scanCacheDays = 0;
+    component.save();
+    const request = httpMock.expectOne(`${environment.apiUrl}/preferences`);
+    expect(request.request.body.scanCacheDays).toBe(0);
+    request.flush({}, { status: 500, statusText: 'Error' });
+    expect(component.saved).toBeFalse();
+    expect(component.saving).toBeFalse();
+  }));
+
   it('should populate libraries from active media server', fakeAsync(() => {
     fixture.detectChanges();
     httpMock.expectOne(`${environment.apiUrl}/preferences`).flush(defaultPrefs);

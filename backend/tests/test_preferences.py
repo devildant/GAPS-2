@@ -28,6 +28,23 @@ class PreferencesTests(unittest.TestCase):
         self.app = app
         self.client = app.test_client()
 
+    def test_scan_cache_days_are_optional_and_survive_partial_saves(self):
+        url = '/api/preferences'
+        self.assertEqual(self.client.get(url).json['scanCacheDays'], 7)
+        for days in (0, 30):
+            self.assertEqual(self.client.post(url, json={'scanCacheDays': days}).status_code, 200)
+            self.assertEqual(self.client.post(url, json={'language': 'en'}).json['scanCacheDays'], days)
+            self.assertEqual(self.saved['preferences']['scanCacheDays'], days)
+            self.assertEqual(self.client.get(url).json['scanCacheDays'], days)
+
+    def test_invalid_scan_cache_days_never_change_preferences(self):
+        for value in (True, False, None, -1, 0.5, '7', [], 2**53):
+            with self.subTest(value=value):
+                response = self.client.post('/api/preferences', json={'scanCacheDays': value})
+                self.assertEqual(response.status_code, 400)
+        self.put.assert_not_called()
+        self.app.tmdb_service.reload_preferences.assert_not_called()
+
     def test_old_executable_settings_are_excluded_when_loading_preferences(self):
         response = self.client.get('/api/preferences')
         self.assertEqual(response.status_code, 200)

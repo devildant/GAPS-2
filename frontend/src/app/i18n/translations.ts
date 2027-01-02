@@ -369,6 +369,12 @@ export const TRANSLATIONS: Record<string, Translation> = {
   'preferences.posterPrefetch.description': { en: 'Preload posters for the next page in the background so they display instantly when you navigate.', fr: 'Précharger en arrière-plan les affiches de la page suivante pour un affichage instantané.' },
   'preferences.imageCache.title': { en: 'Server Image Cache', fr: 'Cache d’images du serveur' },
   'preferences.imageCache.description': { en: 'Cache poster images on the server to reduce requests to your media server. Uses up to ~10 MB of memory.', fr: 'Mettre les affiches en cache sur le serveur pour réduire les requêtes. Utilise jusqu’à environ 10 Mo de mémoire.' },
+  'preferences.scanCache.title': { en: 'Scan cache duration', fr: 'Durée du cache des analyses' },
+  'preferences.scanCache.description': {
+    en: 'Number of days to keep metadata from TMDB and TheTVDB. A longer duration speeds up scans and reduces external requests. Set to 0 to disable caching. A full scan requests fresh data.',
+    fr: 'Durée de conservation en jours des métadonnées récupérées auprès de TMDB et TheTVDB. Une durée plus longue accélère les analyses et réduit les appels aux services externes. Saisissez 0 pour désactiver le cache. Une analyse complète force le renouvellement des données.'
+  },
+  'preferences.scanCache.invalid': { en: 'Enter a whole number of days, 0 or greater.', fr: 'Saisissez un nombre entier de jours supérieur ou égal à 0.' },
   'preferences.timeout.title': { en: 'Media Server Timeout', fr: 'Délai d’attente du serveur multimédia' },
   'preferences.timeout.description': { en: 'Timeout in seconds for requests to Plex, Emby, and Jellyfin. Increase for large libraries (3000+ movies).', fr: 'Délai d’attente en secondes pour Plex, Emby et Jellyfin. Augmentez-le pour les grandes bibliothèques (plus de 3 000 films).' },
   'preferences.save': { en: 'Save Preferences', fr: 'Enregistrer les préférences' },

@@ -212,6 +212,18 @@
         </div>
       </div>
 
+      <div class="pref-row">
+        <div class="pref-row-text">
+          <h5><label for="scan-cache-days">{{ 'preferences.scanCache.title' | translate }}</label></h5>
+          <p id="cache-help" class="small">{{ 'preferences.scanCache.description' | translate }}</p>
+          <p *ngIf="invalidCacheDays" class="text-danger" role="alert">{{ 'preferences.scanCache.invalid' | translate }}</p>
+        </div>
+        <div class="pref-row-control">
+          <input id="scan-cache-days" type="number" class="form-control dark-input pref-num" required min="0" step="1"
+                 [(ngModel)]="prefs.scanCacheDays" aria-describedby="cache-help" [attr.aria-invalid]="invalidCacheDays">
+        </div>
+      </div>
+
       <!-- Poster Prefetch -->
       <div class="pref-row">
         <div class="pref-row-text">
@@ -250,7 +262,7 @@
     <p *ngIf="confirmationError" class="text-danger" role="alert">{{ 'confirmations.failed' | translate }}</p>
     <!-- Save Button -->
     <div class="mt-4 mb-4">
-      <button class="btn btn-success" (click)="save()" [disabled]="saving">
+      <button class="btn btn-success" (click)="save()" [disabled]="saving || invalidCacheDays">
         {{ (saving ? 'common.saving' : 'preferences.save') | translate }}
       </button>
       <span *ngIf="saved" class="text-success ms-3">{{ 'common.saved' | translate }}</span>
