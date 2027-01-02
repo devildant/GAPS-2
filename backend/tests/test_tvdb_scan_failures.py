@@ -238,7 +238,8 @@ class TvdbScanFailureTests(unittest.TestCase):
         self.assertNotIn('scan_history', self.saved)
 
     def test_invalid_lookup_data_is_distinct_from_absent_optional_translation(self):
-        self.service._language = 'fra'
+        self.saved['preferences'] = {'language': 'fr'}
+        self.service.reload_preferences()
         for path in list(self.responses):
             if path.endswith('/extended'):
                 translation = response(200)

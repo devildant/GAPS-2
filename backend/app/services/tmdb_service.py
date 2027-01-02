@@ -14,7 +14,7 @@ from email.utils import parsedate_to_datetime
 import requests
 
 from app.models.language import normalize_language
-from app.services import config_store, legacy_cache, movie_scan, movie_store, scan_history, tv_store
+from app.services import config_store, legacy_cache, movie_scan, movie_store, scan_cache, scan_history, tv_store
 from app.services.movie_cache import MovieCache
 from app.services.redaction import redact_sensitive_text
 from app.services.scan_progress import ScanProgressTracker, gap_scan_warning, persist_gap_scan
@@ -40,10 +40,6 @@ _MINOR_VOTE_THRESHOLD = 10
 # Word-boundary match so "Self/Himself/Herself" credits are caught without
 # nuking real characters that merely contain the letters (e.g. "Selfridge").
 _SELF_APPEARANCE_RE = re.compile(r"\b(self|himself|herself|themselves)\b", re.IGNORECASE)
-# Collection memberships rarely change but new movies can be added to existing
-# collections (sequels, reissues), so re-fetch weekly to balance freshness vs.
-# TMDB rate limits.
-_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60
 # External-id maps (TMDB->IMDb, TMDB->TheTVDB) are effectively immutable, so they
 # get a much longer TTL — the whole point is to resolve each title from TMDB once
 # and never pay that per-movie /external_ids call again. The long expiry is just a
@@ -148,7 +144,7 @@ class TmdbService:
         self._cache_lock = threading.Lock()
         self._cache_save_lock = threading.Lock()
         self._movie_db = MovieCache(config_store.cache_path('tmdb_collections.sqlite3'),
-                                    self._language, _CACHE_TTL_SECONDS)
+                                    self._language, self._cache_ttl)
         self._load_persistent_cache()
 
         # Scan progress tracking (shared between request thread and scan thread).
@@ -174,6 +170,7 @@ class TmdbService:
         """Reload preference-derived scan settings from the config store."""
         previous_language = self._language
         self._apply_preferences()
+        self._movie_db.ttl = self._cache_ttl
         if self._language == previous_language:
             return
         with self._cache_lock:
@@ -195,6 +192,7 @@ class TmdbService:
 
     def _apply_preferences(self) -> None:
         prefs = config_store.get('preferences', {})
+        self._cache_ttl = scan_cache.duration(prefs)
         self._language = normalize_language(prefs.get('language'))
         self._quality_filter_enabled = bool(prefs.get('qualityFilterEnabled', False))
         try:
@@ -340,7 +338,7 @@ class TmdbService:
             if not isinstance(entry, dict):
                 continue
             ts = entry.get('at')
-            if not isinstance(ts, (int, float)) or now - ts > _CACHE_TTL_SECONDS:
+            if not isinstance(ts, (int, float)) or now - ts > (self._cache_ttl or scan_cache.DEFAULT_DAYS * 86400):
                 continue
             try:
                 key = int(raw_key)
@@ -359,7 +357,7 @@ class TmdbService:
             if not isinstance(entry, dict):
                 continue
             ts = entry.get('at')
-            if not isinstance(ts, (int, float)) or now - ts > _CACHE_TTL_SECONDS:
+            if not isinstance(ts, (int, float)) or now - ts > (self._cache_ttl or scan_cache.DEFAULT_DAYS * 86400):
                 continue
             try:
                 key = int(raw_key)
@@ -408,12 +406,21 @@ class TmdbService:
             }
             self._tv_external_cache_ts[key] = ts
 
+    def _cache_cutoff(self):
+        if scan_cache.language(self._language) != self._language:
+            return float('inf')
+        return scan_cache.cutoff(self._cache_ttl)
+
     def _memberships(self, ids):
         if not hasattr(self, '_movie_db'):
             return {}
         with self._cache_lock:
+            cutoff = self._cache_cutoff()
+            if cutoff == float('inf'):
+                return {}
             hits = self._movie_db.memberships(ids)
-            hits.update((mid, self._movie_collection_cache[mid]) for mid in ids if mid in self._movie_collection_cache)
+            hits.update((mid, self._movie_collection_cache[mid]) for mid in ids
+                        if mid in self._movie_collection_cache and self._mc_cache_ts.get(mid, 0) >= cutoff)
             return hits
 
     def _flush_collections(self):
@@ -427,6 +434,7 @@ class TmdbService:
     def _save_collection_cache(self) -> None:
         with self._cache_lock:
             self._flush_collections()
+            self._movie_db.prune()
 
     def _save_id_cache(self) -> None:
         """Write the external-id maps to their own (small) file. Only *positive*
@@ -628,14 +636,15 @@ class TmdbService:
     def _get_collection_id(self, api_key: str, tmdb_id: int, *, checked=False) -> int | None:
         """Get the collection ID for a movie, using cache."""
         with self._cache_lock:
-            if tmdb_id in self._movie_collection_cache:
+            cutoff = self._cache_cutoff()
+            if tmdb_id in self._movie_collection_cache and self._mc_cache_ts.get(tmdb_id, 0) >= cutoff:
                 return self._movie_collection_cache[tmdb_id]
             epoch = self._movie_db.epoch
-            hit = {} if checked else self._movie_db.memberships([tmdb_id])
+            hit = {} if checked or cutoff == float('inf') else self._movie_db.memberships([tmdb_id])
             if tmdb_id in hit:
                 return hit[tmdb_id]
 
-        data = self._movie_lookup(api_key, f'/movie/{tmdb_id}', language=self._language)
+        data = self._movie_lookup(api_key, f'/movie/{tmdb_id}', language=scan_cache.language(self._language))
         collection = data.get('belongs_to_collection')
         if 'belongs_to_collection' not in data or (collection is not None and (
             not isinstance(collection, dict) or type(collection.get('id')) is not int or collection['id'] <= 0
@@ -644,7 +653,10 @@ class TmdbService:
         coll_id = collection['id'] if collection else None
 
         with self._cache_lock:
-            if epoch == self._movie_db.epoch:
+            stamp = scan_cache.timestamp()
+            if (epoch == self._movie_db.epoch and scan_cache.enabled() and scan_cache.language(self._language) == self._language
+                    and stamp >= self._mc_cache_ts.get(tmdb_id, 0)):
+                self._mc_cache_ts[tmdb_id] = stamp
                 self._movie_collection_cache[tmdb_id] = coll_id
                 if len(self._movie_collection_cache) >= movie_store.BATCH:
                     self._flush_collections()
@@ -655,7 +667,11 @@ class TmdbService:
         if not hasattr(self, '_movie_db'):
             return {}
         with self._cache_lock:
-            hits = {key: self._collection_cache[key] for key in ids if key in self._collection_cache}
+            cutoff = self._cache_cutoff()
+            if cutoff == float('inf'):
+                return {}
+            hits = {key: self._collection_cache[key] for key in ids
+                    if key in self._collection_cache and self._coll_cache_ts.get(key, 0) >= cutoff}
             missing = [key for key in ids if key not in hits]
             small = self._movie_db.small_collections(missing)
         if small is not None:
@@ -663,7 +679,7 @@ class TmdbService:
             return hits
         for group in missing:
             with self._cache_lock:
-                value = self._collection_cache.get(group) or self._movie_db.collection(group, paged=True)
+                value = self._movie_db.collection(group, paged=True) if self._cache_cutoff() != float('inf') else None
             if value is not None:
                 hits[group] = value
         return hits
@@ -671,14 +687,15 @@ class TmdbService:
     def _get_collection(self, api_key: str, collection_id: int, *, checked=False) -> dict:
         """Fetch full collection data, using cache."""
         with self._cache_lock:
-            if collection_id in self._collection_cache:
+            cutoff = self._cache_cutoff()
+            if collection_id in self._collection_cache and self._coll_cache_ts.get(collection_id, 0) >= cutoff:
                 return self._collection_cache[collection_id]
             epoch = self._movie_db.epoch
-            cached = None if checked else self._movie_db.collection(collection_id)
+            cached = None if checked or cutoff == float('inf') else self._movie_db.collection(collection_id)
             if cached is not None:
                 return cached
 
-        data = self._movie_lookup(api_key, f'/collection/{collection_id}', language=self._language)
+        data = self._movie_lookup(api_key, f'/collection/{collection_id}', language=scan_cache.language(self._language))
         parts = data.get('parts')
         if not isinstance(data.get('name', ''), str) or not isinstance(parts, list) or any(
             not isinstance(part, dict) or type(part.get('id')) is not int
@@ -689,7 +706,10 @@ class TmdbService:
             raise TmdbMovieLookupError('TMDB returned invalid collection details.')
 
         with self._cache_lock:
-            if epoch == self._movie_db.epoch:
+            stamp = scan_cache.timestamp()
+            if (epoch == self._movie_db.epoch and scan_cache.enabled() and scan_cache.language(self._language) == self._language
+                    and stamp >= self._coll_cache_ts.get(collection_id, 0)):
+                self._coll_cache_ts[collection_id] = stamp
                 self._collection_cache[collection_id] = data
                 if len(self._collection_cache) >= 64 or len(parts) >= movie_store.BATCH:
                     self._flush_collections()
@@ -755,7 +775,9 @@ class TmdbService:
         `parts` list, poster and all. So hydration indexes the parts, not the
         owned-membership map. Caller holds `_cache_lock`."""
         parts: dict[int, dict] = {}
-        for coll in self._collection_cache.values():
+        for key, coll in self._collection_cache.items():
+            if hasattr(self, '_coll_cache_ts') and self._coll_cache_ts.get(key, 0) < self._cache_cutoff():
+                continue
             for part in coll.get("parts", []):
                 pid = part.get("id")
                 if pid is not None:
@@ -874,6 +896,7 @@ class TmdbService:
             return None
         return prior
 
+    @scan_cache.session()
     def start_scan(
         self,
         api_key: str,
@@ -993,6 +1016,7 @@ class TmdbService:
                 message=str(e),
             )
 
+    @scan_cache.session()
     def find_collection_gaps(
         self,
         api_key: str,
@@ -1054,6 +1078,7 @@ class TmdbService:
     ) -> tuple[list[dict] | None, str | None]:
         return self._find_recommendations(api_key, tmdb_id, owned_tmdb_ids, owned_title_year, pages, 'tv')
 
+    @scan_cache.session()
     def find_tv_recommendation_gaps(
         self,
         owned_shows: list[dict],
@@ -1185,6 +1210,7 @@ class TmdbService:
     def last_completed_tv_scan(self) -> dict:
         return self._tv_scan.completed_snapshot
 
+    @scan_cache.session()
     def start_tv_scan(
         self,
         owned_shows: list[dict],

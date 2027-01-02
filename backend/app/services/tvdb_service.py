@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 import requests
 
 from app.models.language import normalize_language
-from app.services import config_store, legacy_cache, scan_history, movie_store, tv_store
+from app.services import config_store, legacy_cache, scan_cache, scan_history, movie_store, tv_store
 from app.services.redaction import redact_sensitive_text
 from app.services.scan_progress import ScanProgressTracker, gap_scan_warning, persist_gap_scan
 
@@ -32,9 +32,6 @@ DEFAULT_TIMEOUT = 15
 
 _CACHE_FILE_NAME = 'tvdb_cache.json'
 
-# Franchise lists and series metadata change rarely, so cache for a week to
-# keep repeat scans near-instant while still picking up new franchise entries.
-_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60
 # Tokens are valid for ~1 month; refresh well before that. Re-login also
 # happens automatically on any 401.
 _TOKEN_TTL_SECONDS = 20 * 24 * 60 * 60
@@ -75,6 +72,7 @@ class TvdbService:
 
     def __init__(self, base_url: str):
         self._base_url = base_url.rstrip('/')
+        self._cache_ttl = scan_cache.duration(config_store.get('preferences', {}) or {})
         self._language = self._preferred_language()
 
         # Shared HTTP session: connection pooling + keep-alive so the many
@@ -139,6 +137,7 @@ class TvdbService:
         return _PREFERENCE_TO_TVDB_LANGUAGE.get(language, 'eng')
 
     def reload_preferences(self) -> None:
+        self._cache_ttl = scan_cache.duration(config_store.get('preferences', {}) or {})
         language = self._preferred_language()
         if language == self._language:
             return
@@ -294,7 +293,7 @@ class TvdbService:
         try:
             path = config_store.cache_path('tvdb_metadata.sqlite3')
             os.close(os.open(path, os.O_CREAT | os.O_WRONLY, 0o600))
-            self._disk = sqlite3.connect(path, timeout=3, check_same_thread=False)
+            self._disk = sqlite3.connect(path, timeout=0.25, check_same_thread=False)
             self._close_disk = weakref.finalize(self, self._disk.close)
             if self._disk.execute('PRAGMA user_version').fetchone()[0] not in (0, 1):
                 raise sqlite3.DatabaseError('Unknown TheTVDB cache version')
@@ -305,15 +304,15 @@ class TvdbService:
                 self._disk.execute("""CREATE TABLE IF NOT EXISTS members (
                     gid INTEGER, pos INTEGER, sid INTEGER, PRIMARY KEY(gid,pos)) WITHOUT ROWID""")
                 self._disk.execute('PRAGMA user_version=1')
-                self._disk.execute('DELETE FROM entries WHERE language<>? OR at<?',
-                                   (self._language, time.time() - _CACHE_TTL_SECONDS))
-                self._disk.execute("DELETE FROM members WHERE gid NOT IN (SELECT id FROM entries WHERE kind='lists')")
+                self._disk.execute('CREATE INDEX IF NOT EXISTS cache_age ON entries(at)')
+                self._prune()
             if self._disk.execute('SELECT 1 FROM entries LIMIT 1').fetchone():
                 for kind, cache, dates in self._buffers():
                     if kind != 'series':
                         continue
                     for key, stamp, payload in self._disk.execute(
-                        'SELECT id,at,payload FROM entries WHERE kind=? AND length(payload)<16384 LIMIT 64', (kind,)
+                        'SELECT id,at,payload FROM entries WHERE kind=? AND language=? AND at>=? '
+                        'AND length(payload)<16384 LIMIT 64', (kind, self._language, self._cutoff())
                     ):
                         cache[key] = self._decode(kind, key, payload)
                         dates[key] = stamp
@@ -335,7 +334,7 @@ class TvdbService:
                 if not isinstance(entry, dict):
                     continue
                 ts = entry.get('at')
-                if not isinstance(ts, (int, float)) or now - ts > _CACHE_TTL_SECONDS:
+                if not isinstance(ts, (int, float)) or now - ts > (self._cache_ttl or scan_cache.DEFAULT_DAYS * 86400):
                     continue
                 value = entry.get('value')
                 if not isinstance(value, dict):
@@ -390,16 +389,39 @@ class TvdbService:
                 del value['series']
         return json.dumps(value)
 
+    def _scan_language(self):
+        return _PREFERENCE_TO_TVDB_LANGUAGE.get(scan_cache.language(None), self._language)
+
+    def _cutoff(self):
+        if self._scan_language() != self._language:
+            return float('inf')
+        return scan_cache.cutoff(self._cache_ttl)
+
+    def _prune(self):
+        if not self._cache_ttl:
+            return
+        expired = self._disk.execute(
+            'SELECT kind,id FROM entries WHERE at<? LIMIT 128', (time.time() - self._cache_ttl,)).fetchall()
+        self._disk.executemany('DELETE FROM members WHERE gid=?', [(k,) for kind, k in expired if kind == 'lists'])
+        self._disk.executemany('DELETE FROM entries WHERE kind=? AND id=?', expired)
+
     def _flush_cache(self, *, evict=False):
         if self._disk:
             try:
                 now = time.time()
                 with self._disk:
                     for kind, cache, dates in self._buffers():
+                        if not cache:
+                            continue
+                        marks = ','.join('?' for _ in cache)
+                        saved = dict(self._disk.execute(
+                            f'SELECT id,at FROM entries WHERE kind=? AND id IN ({marks})', (kind, *cache)))
                         self._disk.executemany('INSERT OR REPLACE INTO entries VALUES (?,?,?,?,?)', (
                             (kind, key, self._language, dates.setdefault(key, now), self._encode(kind, key, value))
-                            for key, value in cache.items()
+                            for key, value in cache.items() if dates.get(key, now) > saved.get(key, 0)
                         ))
+                    if not evict:
+                        self._prune()
             except (sqlite3.Error, OverflowError):
                 self._disable_disk()
         if evict:
@@ -413,8 +435,8 @@ class TvdbService:
 
     def _cached(self, kind, key):
         _, cache, dates = self._buffers()[0 if kind == 'series' else 1]
-        cutoff = time.time() - _CACHE_TTL_SECONDS
-        if key in cache and dates.get(key, cutoff) >= cutoff:
+        cutoff = self._cutoff()
+        if key in cache and dates.get(key, 0) >= cutoff:
             return cache[key]
         if self._disk:
             try:
@@ -430,8 +452,8 @@ class TvdbService:
     def _scan_hits(self, kind, ids):
         with self._cache_lock:
             _, cache, dates = self._buffers()[0 if kind == 'series' else 1]
-            cutoff = time.time() - _CACHE_TTL_SECONDS
-            hits = {key: cache[key] for key in ids if key in cache and dates.get(key, cutoff) >= cutoff}
+            cutoff = self._cutoff()
+            hits = {key: cache[key] for key in ids if key in cache and dates.get(key, 0) >= cutoff}
             missing = [key for key in ids if key not in hits]
             if self._disk and missing:
                 marks = ','.join('?' for _ in missing)
@@ -452,11 +474,14 @@ class TvdbService:
                 and all('score' in item for item in value.get('lists', [])))
 
     def _remember(self, kind, key, value, epoch):
-        if self._epoch != epoch:
+        if self._epoch != epoch or not scan_cache.enabled() or self._scan_language() != self._language:
             return
         _, cache, dates = self._buffers()[0 if kind == 'series' else 1]
+        stamp = scan_cache.timestamp()
+        if stamp < dates.get(key, 0):
+            return
         cache[key] = value
-        dates[key] = time.time()
+        dates[key] = stamp
         if (len(cache) >= 256 or isinstance(value.get('series'), movie_store.Rows)
                 or len(value.get('lists', ())) >= movie_store.BATCH):
             self._flush_cache(evict=True)
@@ -496,9 +521,10 @@ class TvdbService:
 
     def _translation(self, path: str) -> dict:
         """Return translated text when available; callers retain base fields."""
-        if getattr(self, '_language', 'eng') == 'eng':
+        language = self._scan_language() if hasattr(self, '_language') else 'eng'
+        if language == 'eng':
             return {}
-        resp = self._request(f'{path}/translations/{self._language}')
+        resp = self._request(f'{path}/translations/{language}')
         if resp is None or resp.status_code != 200:
             return {}
         data = self._response_data(resp)
@@ -585,6 +611,7 @@ class TvdbService:
 
     # -- Gap-finding --
 
+    @scan_cache.session()
     def find_franchise_gaps(
         self,
         owned_shows: list[dict],
@@ -687,7 +714,7 @@ class TvdbService:
 
         total = count('seeds')
         verified_empty_list = False
-        with ThreadPoolExecutor(max_workers=_SCAN_WORKERS) as pool:
+        with ThreadPoolExecutor(max_workers=_SCAN_WORKERS, **scan_cache.workers()) as pool:
             groups = 0
             for sid, meta in phase('shows', 'seeds', self._get_series_extended):
                 name, libs = db.execute('SELECT label,libraries FROM seeds WHERE id=?', (sid,)).fetchone()
@@ -951,6 +978,7 @@ class TvdbService:
     def last_completed_scan(self) -> dict:
         return self._scan.completed_snapshot
 
+    @scan_cache.session()
     def start_scan(
         self,
         owned_shows: list[dict],

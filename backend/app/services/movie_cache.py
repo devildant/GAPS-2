@@ -7,7 +7,7 @@ import time
 import weakref
 from itertools import chain
 
-from app.services import movie_store
+from app.services import movie_store, scan_cache
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +19,7 @@ class MovieCache:
         self.epoch = 0
         try:
             os.close(os.open(path, os.O_CREAT | os.O_WRONLY, 0o600))
-            self.db = sqlite3.connect(path, timeout=3, check_same_thread=False)
+            self.db = sqlite3.connect(path, timeout=0.25, check_same_thread=False)
             self._close = weakref.finalize(self, self.db.close)
             version = self.db.execute('PRAGMA user_version').fetchone()[0]
             if version not in (0, 1):
@@ -31,19 +31,29 @@ class MovieCache:
                 CREATE TABLE IF NOT EXISTS parts (group_id INTEGER, pos INTEGER, movie INTEGER, payload TEXT,
                                                   PRIMARY KEY(group_id, pos));
                 CREATE INDEX IF NOT EXISTS part_movie ON parts(movie);
+                CREATE INDEX IF NOT EXISTS membership_age ON membership(at);
+                CREATE INDEX IF NOT EXISTS collection_age ON groups_cache(at);
                 PRAGMA user_version=1;
             """)
             previous = self.db.execute('SELECT language FROM locale').fetchone()
             if previous != (language,):
                 self.clear(language)
-            else:
-                with self.db:
-                    cutoff = time.time() - ttl
-                    self.db.execute('DELETE FROM membership WHERE at<?', (cutoff,))
-                    self.db.execute('DELETE FROM parts WHERE group_id IN (SELECT id FROM groups_cache WHERE at<?)',
-                                    (cutoff,))
-                    self.db.execute('DELETE FROM groups_cache WHERE at<?', (cutoff,))
+            self.prune()
         except (sqlite3.Error, OSError):
+            self.disable()
+
+    def prune(self):
+        if not self.db or not self.ttl:
+            return
+        try:
+            cutoff = time.time() - self.ttl
+            with self.db:
+                self.db.execute('DELETE FROM membership WHERE movie IN '
+                                '(SELECT movie FROM membership WHERE at<? LIMIT 256)', (cutoff,))
+                groups = self.db.execute('SELECT id FROM groups_cache WHERE at<? LIMIT 64', (cutoff,)).fetchall()
+                self.db.executemany('DELETE FROM parts WHERE group_id=?', groups)
+                self.db.executemany('DELETE FROM groups_cache WHERE id=?', groups)
+        except sqlite3.Error:
             self.disable()
 
     def disable(self):
@@ -70,7 +80,7 @@ class MovieCache:
             marks = ','.join('?' for _ in ids)
             return dict(self.db.execute(
                 f'SELECT movie, group_id FROM membership WHERE movie IN ({marks}) AND at>=?',
-                (*ids, time.time() - self.ttl)))
+                (*ids, scan_cache.cutoff(self.ttl))))
         except sqlite3.Error:
             self.disable()
             return {}
@@ -87,7 +97,7 @@ class MovieCache:
                 FROM groups_cache g LEFT JOIN parts p ON p.group_id=g.id
                 WHERE g.id IN ({marks}) AND g.at>=?
                 ORDER BY g.id,p.pos LIMIT ?
-            """, (*ids, time.time() - self.ttl, movie_store.BATCH + 1)).fetchall()
+            """, (*ids, scan_cache.cutoff(self.ttl), movie_store.BATCH + 1)).fetchall()
             if len(rows) > movie_store.BATCH:
                 return None
             groups = {}
@@ -111,7 +121,7 @@ class MovieCache:
         if self.db:
             try:
                 row = self.db.execute('SELECT name FROM groups_cache WHERE id=? AND at>=?',
-                                      (key, time.time() - self.ttl)).fetchone()
+                                      (key, scan_cache.cutoff(self.ttl))).fetchone()
                 if row:
                     parts = self.db.execute('SELECT payload FROM parts WHERE group_id=? ORDER BY pos', (key,))
                     if paged:
@@ -135,7 +145,7 @@ class MovieCache:
             rows = self.db.execute(f"""
                 SELECT p.movie, p.payload FROM parts p JOIN groups_cache g ON p.group_id=g.id
                 WHERE p.movie IN ({marks}) AND g.at>=? ORDER BY p.rowid
-            """, (*ids, time.time() - self.ttl))
+            """, (*ids, scan_cache.cutoff(self.ttl)))
             result = {}
             for key, payload in rows:
                 if key not in result:
@@ -151,11 +161,18 @@ class MovieCache:
         now = time.time()
         try:
             with self.db:
-                movie_store.insert_batches(self.db, 'INSERT OR REPLACE INTO membership',
-                                           ((key, group, movie_ts.get(key, now))
-                                            for key, group in movies.items()), 128)
+                self.db.executemany(
+                    'INSERT INTO membership VALUES (?,?,?) ON CONFLICT(movie) DO UPDATE SET '
+                    'group_id=excluded.group_id, at=excluded.at WHERE excluded.at>=membership.at',
+                    ((key, group, movie_ts.get(key, now)) for key, group in movies.items()))
                 encode = json.JSONEncoder(separators=(',', ':')).encode
                 for batch in movie_store.batches(collections.items(), 64):
+                    keys = tuple(key for key, _ in batch)
+                    marks = ','.join('?' for _ in keys)
+                    saved = dict(self.db.execute(f'SELECT id,at FROM groups_cache WHERE id IN ({marks})', keys))
+                    batch = [(key, data) for key, data in batch if group_ts.get(key, now) >= saved.get(key, 0)]
+                    if not batch:
+                        continue
                     movie_store.insert_batches(self.db, 'INSERT OR REPLACE INTO groups_cache', (
                         (key, data.get('name', 'Unknown Collection'), group_ts.get(key, now))
                         for key, data in batch), 64)

@@ -1,6 +1,6 @@
 from app.blueprints.scan_response import scan_response
 
-from app.services import movie_pages, movie_store
+from app.services import movie_pages, movie_store, scan_cache
 from flask import Blueprint, jsonify, request, current_app, send_file
 from app.services.media_servers import media_service_for, load_library_cache, load_scan_library_cache
 from app.blueprints import ignored_helpers
@@ -192,8 +192,11 @@ def scan_library_gaps():
     if tmdb.scan_progress.get('status') == 'scanning':
         return jsonify(error='A scan is already in progress'), 409
 
-    if fresh_scan:
-        tmdb.clear_cache()
+    with scan_cache.session(fresh_scan):
+        return _start_movie_scan(tmdb, api_key, source, names, show_existing, incremental)
+
+
+def _start_movie_scan(tmdb, api_key, source, names, show_existing, incremental):
     cache, error = load_scan_library_cache(current_app, source, names, 'movie')
     if error:
         return jsonify(error=error), 502

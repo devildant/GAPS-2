@@ -1,6 +1,6 @@
 import logging
 from flask import Blueprint, jsonify, request, current_app
-from app.services import config_store, movie_pages
+from app.services import config_store, movie_pages, scan_cache
 from app.services.media_servers import collect_tv_inventory, media_service_for, load_library_cache, load_scan_library_cache
 from app.blueprints import ignored_helpers
 from app.blueprints.scan_response import scan_response
@@ -196,8 +196,11 @@ def scan_tv_gaps():
     if progress.get('status') == 'scanning':
         return jsonify(error='A scan is already in progress'), 409
 
-    if fresh_scan and provider == 'tvdb':
-        tvdb.clear_cache()
+    with scan_cache.session(fresh_scan):
+        return _start_tv_scan(scan_service, source, names, provider, show_existing)
+
+
+def _start_tv_scan(scan_service, source, names, provider, show_existing):
     cache, error = load_scan_library_cache(current_app, source, names, 'tv')
     if error:
         return jsonify(error=error), 502
@@ -214,7 +217,7 @@ def scan_tv_gaps():
             show_existing=show_existing, library_names=names,
         )
     else:
-        tvdb.start_scan(
+        scan_service.start_scan(
             owned_shows=owned_shows, owned_series_ids=owned_ids,
             show_existing=show_existing, library_names=names,
         )

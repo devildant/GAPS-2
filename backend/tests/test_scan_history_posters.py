@@ -1,6 +1,7 @@
 import copy
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -111,6 +112,7 @@ class ScanHistoryPosterTests(unittest.TestCase):
 
     def test_warm_cache_posters_are_backfilled_without_network(self):
         self.movie._collection_cache = {10: {'parts': [{'id': 1, 'poster_path': '/warm.jpg'}]}}
+        self.tv._series_ts[1] = time.time()
         self.tv._series_cache = {1: {'image': 'https://images.test/warm.jpg'}}
         for media_type in ('movie', 'tv'):
             with self.subTest(media_type=media_type):
@@ -122,6 +124,7 @@ class ScanHistoryPosterTests(unittest.TestCase):
 
     def test_empty_cached_artwork_does_not_erase_saved_poster(self):
         self.movie._collection_cache = {10: {'parts': [{'id': 1, 'poster_path': None}]}}
+        self.tv._series_ts[1] = time.time()
         self.tv._series_cache = {1: {'image': None}}
         for media_type in ('movie', 'tv'):
             with self.subTest(media_type=media_type):

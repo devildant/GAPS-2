@@ -1,4 +1,5 @@
 import tempfile
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -28,6 +29,8 @@ class TvdbCustomListsTests(unittest.TestCase):
             2: series('Digimon Tamers'),
             3: series('Digimon Frontier'),
         }
+        self.service._series_ts = dict.fromkeys(self.service._series_cache, time.time())
+        self.service._list_ts[17543] = time.time()
         self.service._list_cache = {
             17543: {'name': 'Digimon', 'series': [72241, 2, 3]},
         }
@@ -59,6 +62,7 @@ class TvdbCustomListsTests(unittest.TestCase):
         official = dict(self.custom, id=10, isOfficial=True)
         other = dict(official, id=11)
         self.service._series_cache[72241]['lists'] = [self.custom, official, other, official]
+        self.service._list_ts.update(dict.fromkeys([10, 11], time.time()))
         self.service._list_cache[10] = {'name': 'Official A', 'series': [72241, 2]}
         self.service._list_cache[11] = {'name': 'Official B', 'series': [72241, 3]}
         choices, error = self.service.get_lists_for_show(72241)

@@ -7,7 +7,7 @@ from tzlocal import get_localzone
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
-from app.services import config_store, movie_store, scan_history
+from app.services import config_store, movie_store, scan_cache, scan_history
 from app.services.media_servers import (
     DISCONNECTED_SCAN_SCOPE, active_scan_scope, collect_tv_inventory,
     load_scan_library_cache, media_service_for, scan_scope,
@@ -232,6 +232,7 @@ class ScheduleService:
                               message=f'{unchecked} {label} could not be checked.' if unchecked else '', **context)
         self._app.notification_service.email_tv_completeness(count, unchecked, ', '.join(libraries))
 
+    @scan_cache.session()
     def _run_movie_scan(self, library_names: list[str], source: str):
         label = ', '.join(library_names)
         server = ''
@@ -304,6 +305,7 @@ class ScheduleService:
             logger.exception("Scheduled movie scan crashed unexpectedly")
             self._record_last_run(status='error', libraries=library_names, source=source, server=server, message=str(e))
 
+    @scan_cache.session()
     def _run_tv_scan(self, library_names: list[str], source: str):
         label = ', '.join(library_names)
         server = ''

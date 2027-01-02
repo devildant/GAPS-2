@@ -4,7 +4,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 
-from app.services import movie_store
+from app.services import movie_store, scan_cache
 from app.services.redaction import redact_sensitive_text
 from app.services.scan_progress import gap_scan_warning
 
@@ -242,7 +242,7 @@ def find(service, api_key, movies, owned, show_existing, generation, prior, work
         else:
             total = len(movies)
         service._scan.update(generation, total=total)
-        with ThreadPoolExecutor(max_workers=workers) as pool:
+        with ThreadPoolExecutor(max_workers=workers, **scan_cache.workers()) as pool:
             resolve(pool, True)
             collections(pool)
             if prior and active() and (db.execute('SELECT 1 FROM resolved WHERE error IS NOT NULL').fetchone()
