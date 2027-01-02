@@ -69,7 +69,9 @@ describe('Audio Languages starter configuration', () => {
     expect(component.draft).toEqual({ name: 'Favorites', kind: 'movie', libraries: ['Favorites'], preferred: null,
       required: [], minimum: 1, multilingual: false, schedule: null });
     expect(component.canSave).toBeTrue();
+    expect(component.filters.view).toBe('issues');
     component.setKind('tv');
+    expect(component.filters.view).toBe('issues');
     expect(component.draft.name).toBe('TV Shows');
     expect(component.draft.libraries).toEqual(['TV Shows']);
     component.draft.name = 'My scan';
@@ -220,6 +222,11 @@ describe('Audio Languages collection results', () => {
       flushMicrotasks();
       fixture.detectChanges();
       const page: HTMLElement = fixture.nativeElement;
+      expect(fixture.componentInstance.filters.view).toBe('issues');
+      expect(fixture.componentInstance.results.count).toBe(1);
+      fixture.componentInstance.filters.view = 'matching';
+      fixture.componentInstance.changeFilters();
+      fixture.detectChanges();
       const clickGrouping = (selector: string) => {
         page.querySelector<HTMLButtonElement>(selector)!.click();
         fixture.detectChanges();
@@ -390,12 +397,19 @@ describe('Audio Languages TV results', () => {
       expect(c.exclusions).toEqual({ 'item/pilot': 'Pilot' });
       click('.audio-season-toggle');
       expect(root.querySelector('.audio-episodes')?.textContent).toContain('S01E01');
+      expect(c.filters.view).toBe('matching');
       c.showExclusions = false;
+      fixture.detectChanges();
+      expect(c.filters.view).toBe('issues');
+      expect(c.results.count).toBe(0);
+      c.filters.view = 'all';
+      c.changeFilters();
       fixture.detectChanges();
       expect(c.results.count).toBe(2);
       expect(root.querySelector('.audio-season-toggle')).toBeNull();
     } finally {
       fixture.destroy();
+      localStorage.removeItem('gaps2.audio-filters.tv-rules');
       localStorage.removeItem('gaps2.audio-profile.["plex","Shows"]');
     }
   }));
@@ -440,8 +454,17 @@ describe('Audio Languages TV results', () => {
         fixture.detectChanges();
       };
       const view = page.querySelector<HTMLSelectElement>('#audio-view')!;
-      view.value = 'issues';
+      expect(view.value).toBe('issues');
+      view.value = 'all';
       view.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      flushMicrotasks();
+      fixture.componentInstance.select('test-tv');
+      flushMicrotasks();
+      expect(fixture.componentInstance.filters.view).toBe('all');
+      fixture.componentInstance.resetFilters();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.filters.view).toBe('issues');
       click('[aria-controls="audio-advanced-filters"]');
       flushMicrotasks();
       fixture.detectChanges();

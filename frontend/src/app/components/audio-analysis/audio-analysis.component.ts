@@ -30,6 +30,9 @@ import { ResultPaginationComponent } from '../result-pagination/result-paginatio
 import { ResultLoadingComponent } from '../result-pagination/result-loading.component';
 import { ScanActionComponent, ScanPanelComponent } from '../scan-panel/scan-panel.component';
 
+// Exclusions keep their independent, unrestricted view.
+const RESULT_FILTERS: AudioFilters = { ...DEFAULT_AUDIO_FILTERS, view: 'issues' };
+
 type AudioSeason = AudioGroup['seasons'][number];
 type AudioScopes = Record<string, { libraries: string[]; count: number }>;
 type AudioDisplay = 'cards' | 'table';
@@ -68,14 +71,14 @@ export class AudioAnalysisComponent {
   draft = this.newSettings();
   exclusions: Record<string, string> = {};
   private lastGrouping: AudioFilters['grouped'] = true;
-  private readonly scanView = this.newView();
+  private readonly scanView = this.newView(RESULT_FILTERS);
   private excludedView = this.newView();
   private itemRules = new Map<string, AudioExclusion[]>();
   pendingCollection: { key: string; exclude: boolean; message: string } | null = null;
 
-  private newView() {
+  private newView(defaults = DEFAULT_AUDIO_FILTERS) {
     return {
-      filters: { ...DEFAULT_AUDIO_FILTERS }, sort: 'title' as AudioSort, direction: 'asc' as SortDirection,
+      filters: { ...defaults }, sort: 'title' as AudioSort, direction: 'asc' as SortDirection,
       loadedGrouped: true, total: 0, unavailable: false, page: 1, cardLimit: CARD_BATCH_SIZE, results: this.emptyResults(), open: new Set<string>(), seasons: new Set<string>(),
       collapsed: new Set<string>(), complete: new Set<string>(),
     };
@@ -552,7 +555,7 @@ export class AudioAnalysisComponent {
   }
 
   get hasFilters(): boolean {
-    return !!(this.advancedFilterCount || this.filters.query || this.filters.view !== DEFAULT_AUDIO_FILTERS.view);
+    return !!(this.advancedFilterCount || this.filters.query || this.filters.view !== (this.showExclusions ? DEFAULT_AUDIO_FILTERS : RESULT_FILTERS).view);
   }
 
   get pageCount(): number {
@@ -618,8 +621,8 @@ export class AudioAnalysisComponent {
     this.openExclusionDetails.clear();
     this.completeCollections.clear();
     this.draft = this.newSettings(this.selectedProfile);
-    this.scanView.filters = id ? { ...DEFAULT_AUDIO_FILTERS, ...this.readStorage<AudioFilters>(this.filterKey()) }
-      : { ...DEFAULT_AUDIO_FILTERS };
+    const saved = id ? this.readStorage<AudioFilters>(this.filterKey()) : null;
+    this.scanView.filters = { ...RESULT_FILTERS, ...saved, view: saved?.view ?? RESULT_FILTERS.view };
     const layout = id ? this.readStorage<{ display: AudioDisplay; sort: AudioSort; direction: SortDirection }>(this.layoutKey()) : null;
     this.display = layout?.display === 'cards' ? 'cards' : 'table';
     this.scanView.sort = layout?.sort === 'library' || layout?.sort === 'year' || layout?.sort === 'issues' ? layout.sort : 'title';
@@ -964,7 +967,7 @@ export class AudioAnalysisComponent {
   }
 
   resetFilters(): void {
-    this.view.filters = { ...DEFAULT_AUDIO_FILTERS, grouped: this.filters.grouped };
+    this.view.filters = { ...(this.showExclusions ? DEFAULT_AUDIO_FILTERS : RESULT_FILTERS), grouped: this.filters.grouped };
     this.changeFilters();
   }
 
