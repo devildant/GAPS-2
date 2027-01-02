@@ -110,7 +110,13 @@ def normalize_profile(data, active):
     multilingual = data.get('multilingual', False)
     if type(minimum) is not int or not 1 <= minimum <= 100 or type(multilingual) is not bool:
         raise AudioAnalysisError('Minimum distinct languages must be a whole number between 1 and 100.', 'minimum')
-    schedule = data.get('schedule')
+    schedule = normalize_schedule(data.get('schedule'))
+    return {'name': name.strip(), 'kind': kind, 'libraries': list(dict.fromkeys(libraries)),
+            'preferred': preferred, 'required': sorted(set(codes)), 'minimum': minimum,
+            'multilingual': multilingual, 'schedule': schedule}
+
+
+def normalize_schedule(schedule):
     if schedule is not None:
         if not isinstance(schedule, dict):
             raise AudioAnalysisError('Invalid schedule.', 'schedule')
@@ -125,9 +131,7 @@ def normalize_profile(data, active):
         except (ZoneInfoNotFoundError, ValueError) as error:
             raise AudioAnalysisError('Choose a valid IANA timezone.', 'timezone') from error
         schedule = {'preset': preset, 'hour': hour, 'minute': minute, 'day': day, 'zone': zone}
-    return {'name': name.strip(), 'kind': kind, 'libraries': list(dict.fromkeys(libraries)),
-            'preferred': preferred, 'required': sorted(set(codes)), 'minimum': minimum,
-            'multilingual': multilingual, 'schedule': schedule}
+    return schedule
 
 
 def classify(streams, profile):
@@ -193,10 +197,11 @@ class AudioAnalysisService:
             return {key: value for key, value in run.items()
                     if key not in ('startedAt', 'committed', 'previousRun', 'name', 'libraries')}
 
-    def overview(self, scope):
+    def overview(self, scope, history=False):
         """Dashboard data without reading snapshots or serializing exclusions."""
         with self._lock:
             rows = []
+            events = []
             for profile in self._profiles().values():
                 if profile['scope'] != scope or profile.get('recovered'):
                     continue
@@ -207,7 +212,39 @@ class AudioAnalysisService:
                 row['progress'] = self._progress(self._running.get(identifier))
                 row['runs'] = self._recent_runs(profile)
                 rows.append(row)
-            return rows
+                if history:
+                    events.extend(dict(run, id=identifier, kind=row['kind'], name=run.get('name', row['name']))
+                                  for run in self._scheduled_runs(profile))
+            if history:
+                events.sort(key=lambda run: run['completedAt'], reverse=True)
+                return {'profiles': rows, 'history': events[:self.app.schedule_service.history_limit()]}
+            return {'profiles': rows}
+
+    @staticmethod
+    def _scheduled_runs(profile):
+        if 'scheduledRuns' in profile:
+            return profile['scheduledRuns']
+        runs = profile.get('recentRuns') or [profile.get('lastRun')]
+        return [run for run in runs if run and run['trigger'] == 'scheduled']
+
+    def _trim_schedules(self, profiles, limit):
+        by_scope = {}
+        for profile in profiles.values():
+            runs = self._scheduled_runs(profile)
+            if runs:
+                profile['scheduledRuns'] = []
+                by_scope.setdefault(profile['scope'], []).extend((profile, run) for run in runs)
+        for events in by_scope.values():
+            events.sort(key=lambda entry: entry[1]['completedAt'], reverse=True)
+            for profile, run in events[:limit]:
+                profile['scheduledRuns'].append(run)
+
+    def trim_schedule_history(self, limit):
+        with self._lock:
+            profiles = self._profiles()
+            if profiles:
+                self._trim_schedules(profiles, limit)
+                config_store.put(PROFILES_KEY, profiles)
 
     @staticmethod
     def _recent_runs(profile):
@@ -224,7 +261,7 @@ class AudioAnalysisService:
         return events
 
     def _public(self, profile):
-        private = ('scope', 'source', 'serverIdentity', 'recoveryRoot', 'recovered', 'snapshot', 'recentRuns')
+        private = ('scope', 'source', 'serverIdentity', 'recoveryRoot', 'recovered', 'snapshot', 'recentRuns', 'scheduledRuns')
         public = {key: value for key, value in profile.items() if key not in private}
         public['nextRunAt'] = self.app.schedule_service.next_audio_run(profile['id']) if profile['schedule'] else None
         return public
@@ -320,6 +357,8 @@ class AudioAnalysisService:
             profiles = self._profiles()
             if profile_id:
                 profile = self._profile(profiles, scope, profile_id)
+                if 'schedule' not in data:
+                    changes['schedule'] = profile.get('schedule')
                 if profile['kind'] != changes['kind']:
                     raise AudioAnalysisError('Create a separate configuration for a different media type.', 'mediaType')
             name = changes['name'].casefold()
@@ -337,6 +376,26 @@ class AudioAnalysisService:
             if profile.get('schedule') != updated['schedule']:
                 self.app.schedule_service.set_audio_schedule(updated)
             return self._public(updated)
+
+    def set_schedule(self, scope, profile_id, data):
+        if not isinstance(data, dict) or set(data) != {'schedule'}:
+            raise AudioAnalysisError('Expected only the schedule.', 'schedule')
+        schedule = normalize_schedule(data['schedule'])
+        with self._lock:
+            profiles = self._profiles()
+            profile = self._profile(profiles, scope, profile_id)
+            if profile.get('schedule') != schedule:
+                updated = dict(profile, schedule=schedule)
+                profiles[profile_id] = updated
+                config_store.put(PROFILES_KEY, profiles)
+                try:
+                    self.app.schedule_service.set_audio_schedule(updated)
+                except Exception:
+                    profiles[profile_id] = profile
+                    config_store.put(PROFILES_KEY, profiles)
+                    raise
+                profile = updated
+            return self._public(profile)
 
     def delete(self, scope, profile_id):
         from app.services.audio_pages import projection
@@ -502,6 +561,7 @@ class AudioAnalysisService:
                 profile.pop('snapshot', None)
         run = self._running.get(profile_id, {})
         recent = profile.get('recentRuns') or ([profile['lastRun']] if profile.get('lastRun') else [])
+        scheduled = self._scheduled_runs(profile)
         profile['lastRun'] = {
             'trigger': trigger, 'status': state, 'startedAt': run.get('startedAt'),
             'completedAt': datetime.now(timezone.utc).isoformat(), 'errorKey': error_key,
@@ -512,6 +572,10 @@ class AudioAnalysisService:
             event['counts'] = counts
         # The dashboard displays only the three most recent activities.
         profile['recentRuns'] = [event, *recent[:2]]
+        if trigger == 'scheduled' or (scheduled and 'scheduledRuns' not in profile):
+            from app.services.schedule_service import ScheduleService
+            profile['scheduledRuns'] = [event, *scheduled] if trigger == 'scheduled' else scheduled
+            self._trim_schedules(profiles, ScheduleService.history_limit())
         config_store.put(PROFILES_KEY, profiles)
         return profile.get('snapshot')
 

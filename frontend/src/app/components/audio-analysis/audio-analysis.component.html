@@ -76,15 +76,20 @@
             } @else if (result) {
               {{ 'tvCompleteness.lastChecked' | translate }} {{ scanDate(result.completedAt) }}
             }
-            @if (selectedProfile?.nextRunAt; as nextRun) {
-              <div>{{ 'audio.nextRun' | translate:{ date: scanDate(nextRun) } }}</div>
-            }
+
           </div>
           <button scan-options type="button" class="btn btn-link btn-sm p-0 activeLink" aria-controls="audio-editor"
             [attr.aria-expanded]="editing" [disabled]="busy || loading" (click)="editing = !editing; confirmDelete = false">
             {{ (editing ? 'audio.closeSettings' : 'audio.editSettings') | translate }}
           </button>
         </app-scan-panel>
+        @if (selectedProfile; as profile) {
+          <div class="mt-2 small">
+            {{ 'audio.schedule' | translate }} · {{ (profile.schedule ? 'audio.' + profile.schedule.preset : 'dashboard.notScheduled') | translate }}
+            @if (profile.nextRunAt) { · {{ 'audio.nextRun' | translate:{ date: scanDate(profile.nextRunAt) } }} }
+            · <a routerLink="/settings/schedule" [queryParams]="{ audio: profile.id }">{{ 'dashboard.editSchedules' | translate }}</a>
+          </div>
+        }
       }
       <div id="audio-editor" class="audio-editor" [hidden]="!editing">
         @if (editing) {
@@ -184,51 +189,6 @@
             </label>
             <app-audio-setting-help label="audio.requireMultilingual" message="audio.helpMultilingual" helpId="audio-multilingual-help"></app-audio-setting-help>
           </div>
-          <details class="audio-schedule mt-3" [open]="!!draft.schedule">
-            <summary>{{ 'audio.schedule' | translate }}</summary>
-            <div class="audio-form mt-2">
-              <div class="audio-setting">
-                <div class="audio-setting-label">
-                  <label for="audio-schedule">{{ 'audio.frequency' | translate }}</label>
-                  <app-audio-setting-help label="audio.frequency" message="audio.helpSchedule" helpId="audio-schedule-help"></app-audio-setting-help>
-                </div>
-                <select id="audio-schedule" aria-describedby="audio-schedule-help" class="form-select dark-select" data-bs-theme="dark" [ngModel]="draft.schedule?.preset || ''" (ngModelChange)="setSchedule($event)">
-                  <option value="">{{ 'audio.manual' | translate }}</option>
-                  <option value="hourly">{{ 'audio.hourly' | translate }}</option>
-                  <option value="daily">{{ 'audio.daily' | translate }}</option>
-                  <option value="weekly">{{ 'audio.weekly' | translate }}</option>
-                  <option value="biweekly">{{ 'audio.biweekly' | translate }}</option>
-                  <option value="monthly">{{ 'audio.monthly' | translate }}</option>
-                </select>
-              </div>
-              @if (draft.schedule; as schedule) {
-                @if (schedule.preset !== 'hourly') {
-                  <label for="audio-schedule-hour">{{ 'audio.hour' | translate }}
-                    <input id="audio-schedule-hour" class="form-control dark-input" type="number" min="0" max="23" [(ngModel)]="schedule.hour">
-                  </label>
-                  <label for="audio-schedule-minute">{{ 'audio.minute' | translate }}
-                    <input id="audio-schedule-minute" class="form-control dark-input" type="number" min="0" max="59" [(ngModel)]="schedule.minute">
-                  </label>
-                }
-                @if (schedule.preset === 'weekly') {
-                  <label for="audio-schedule-day">{{ 'audio.day' | translate }}
-                    <select id="audio-schedule-day" class="form-select dark-select" data-bs-theme="dark" [(ngModel)]="schedule.day">
-                      <option value="mon">{{ 'audio.mon' | translate }}</option><option value="tue">{{ 'audio.tue' | translate }}</option><option value="wed">{{ 'audio.wed' | translate }}</option>
-                      <option value="thu">{{ 'audio.thu' | translate }}</option><option value="fri">{{ 'audio.fri' | translate }}</option><option value="sat">{{ 'audio.sat' | translate }}</option>
-                      <option value="sun">{{ 'audio.sun' | translate }}</option>
-                    </select>
-                  </label>
-                }
-                <div class="audio-setting">
-                  <div class="audio-setting-label">
-                    <label for="audio-schedule-zone">{{ 'audio.timezone' | translate }}</label>
-                    <app-audio-setting-help label="audio.timezone" message="audio.helpTimezone" helpId="audio-schedule-zone-help"></app-audio-setting-help>
-                  </div>
-                  <input id="audio-schedule-zone" aria-describedby="audio-schedule-zone-help" class="form-control dark-input" [(ngModel)]="schedule.zone" [placeholder]="'audio.timezoneExample' | translate">
-                </div>
-              }
-            </div>
-          </details>
           <div class="audio-tags mt-3">
             <button type="button" class="btn btn-primary" [disabled]="!canSave || busy || loading || !!progress"
                     (click)="save(true)">{{ 'audio.saveAndRun' | translate }}</button>

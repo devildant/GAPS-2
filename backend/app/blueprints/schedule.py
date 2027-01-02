@@ -55,7 +55,10 @@ def set_history_limit():
     if not isinstance(data, dict):
         return jsonify(error='Expected an object with historyLimit'), 400
     try:
-        return jsonify(current_app.schedule_service.set_history_limit(data.get('historyLimit')))
+        result = current_app.schedule_service.set_history_limit(data.get('historyLimit'))
+        if hasattr(current_app, 'audio_analysis_service'):
+            current_app.audio_analysis_service.trim_schedule_history(result['historyLimit'])
+        return jsonify(result)
     except ValueError as error:
         return jsonify(error=str(error)), 400
     except OSError:

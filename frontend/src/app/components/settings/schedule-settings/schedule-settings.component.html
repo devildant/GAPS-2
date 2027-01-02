@@ -22,6 +22,21 @@
         [retentionLimit]="schedule.historyLimit || 50" [saving]="savingHistory" [error]="historyError" [message]="historyMessage"
         (retentionChange)="saveHistoryLimit($event)">
       </app-schedule-history>
+      @if (audioHistory.length) {
+        <section class="pref-card my-4 p-3 text-break" id="audio-history">
+          <h5>{{ 'audio.title' | translate }}</h5>
+          @for (run of audioHistory; track $index) {
+            <div class="my-3">
+              <strong>{{ (run.kind === 'tv' ? 'common.tvShows' : 'common.movies') | translate }} · {{ run.name }}</strong>
+              <div>{{ run.completedAt | date:'short' }} · {{ ('audio.run.' + run.status) | translate }}</div>
+              @if (run.errorKey) { <div>{{ run.errorKey | translate }}</div> }
+              @if (run.counts; as counts) {
+                <div>{{ 'audio.overview' | translate:{ issues: counts.issues, review: counts.undetermined, ok: counts.compliant } }}</div>
+              }
+            </div>
+          }
+        </section>
+      }
     </section>
 
     <section id="scan-schedules-panel" role="tabpanel" aria-labelledby="scan-schedules-tab" tabindex="0" [hidden]="activeTab !== 'schedules'">
@@ -111,6 +126,76 @@
         </ng-container>
       </div>
 
+      @if (activeServerName) {
+        <section class="pref-card mb-4 p-3 text-break" id="audio-scheduling">
+          <h5>{{ 'audio.title' | translate }}</h5>
+          @if (audioError) { <p class="alert alert-danger" role="alert">{{ audioError | translate }}</p> }
+          @if (audioMessage) { <p class="alert alert-success" role="status">{{ audioMessage | translate }}</p> }
+          @if (audioProfile; as profile) {
+            <fieldset [disabled]="audioSaving">
+              <label for="audio-schedule-profile">{{ 'audio.configurationName' | translate }}</label>
+              <select id="audio-schedule-profile" class="form-select dark-select mb-2" data-bs-theme="dark"
+                      [ngModel]="profile.id" (ngModelChange)="selectAudio($event)">
+                @for (item of audioProfiles; track item.id) {
+                  <option [value]="item.id">{{ (item.kind === 'tv' ? 'common.tvShows' : 'common.movies') | translate }} · {{ item.name }} · {{ (item.schedule ? 'audio.' + item.schedule.preset : 'audio.manual') | translate }}</option>
+                }
+              </select>
+              <p>{{ profile.libraries.join(', ') }} · <a routerLink="/audio-languages" [queryParams]="{ profile: profile.id }">{{ 'audio.editSettings' | translate }}</a></p>
+              @if (profile.nextRunAt) {
+                <p>{{ 'audio.nextRun' | translate:{ date: (profile.nextRunAt | date:'short') } }}</p>
+              }
+            <div class="schedule-grid mb-3">
+              <div class="audio-setting">
+                <div class="audio-setting-label">
+                  <label for="audio-schedule">{{ 'audio.frequency' | translate }}</label>
+                </div>
+                <select id="audio-schedule" class="form-select dark-select" data-bs-theme="dark" [ngModel]="audioSchedule?.preset || ''" (ngModelChange)="setAudioPreset($event)">
+                  <option value="">{{ 'audio.manual' | translate }}</option>
+                  <option value="hourly">{{ 'audio.hourly' | translate }}</option>
+                  <option value="daily">{{ 'audio.daily' | translate }}</option>
+                  <option value="weekly">{{ 'audio.weekly' | translate }}</option>
+                  <option value="biweekly">{{ 'audio.biweekly' | translate }}</option>
+                  <option value="monthly">{{ 'audio.monthly' | translate }}</option>
+                </select>
+              </div>
+              @if (audioSchedule; as schedule) {
+                @if (schedule.preset !== 'hourly') {
+                  <label for="audio-schedule-hour">{{ 'audio.hour' | translate }}
+                    <input id="audio-schedule-hour" class="form-control dark-input" type="number" min="0" max="23" [(ngModel)]="schedule.hour">
+                  </label>
+                  <label for="audio-schedule-minute">{{ 'audio.minute' | translate }}
+                    <input id="audio-schedule-minute" class="form-control dark-input" type="number" min="0" max="59" [(ngModel)]="schedule.minute">
+                  </label>
+                }
+                @if (schedule.preset === 'weekly') {
+                  <label for="audio-schedule-day">{{ 'audio.day' | translate }}
+                    <select id="audio-schedule-day" class="form-select dark-select" data-bs-theme="dark" [(ngModel)]="schedule.day">
+                      <option value="mon">{{ 'audio.mon' | translate }}</option><option value="tue">{{ 'audio.tue' | translate }}</option><option value="wed">{{ 'audio.wed' | translate }}</option>
+                      <option value="thu">{{ 'audio.thu' | translate }}</option><option value="fri">{{ 'audio.fri' | translate }}</option><option value="sat">{{ 'audio.sat' | translate }}</option>
+                      <option value="sun">{{ 'audio.sun' | translate }}</option>
+                    </select>
+                  </label>
+                }
+                <div class="audio-setting">
+                  <div class="audio-setting-label">
+                    <label for="audio-schedule-zone">{{ 'audio.timezone' | translate }}</label>
+                  </div>
+                  <input id="audio-schedule-zone" class="form-control dark-input" [(ngModel)]="schedule.zone" [placeholder]="'audio.timezoneExample' | translate">
+                </div>
+              }
+            </div>
+              @if (audioSchedule) { <p class="small text-muted">{{ 'audio.helpTimezone' | translate }}</p> }
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-primary" type="button" (click)="saveAudio()">{{ 'schedule.save' | translate }}</button>
+                <button class="btn btn-outline-secondary" type="button" (click)="saveAudio(true)"
+                        [disabled]="!profile.schedule">{{ 'schedule.disable' | translate }}</button>
+              </div>
+            </fieldset>
+          } @else if (!audioError) {
+            <a routerLink="/audio-languages">{{ 'audio.newConfiguration' | translate }}</a>
+          }
+        </section>
+      }
     </section>
   </div>
 </div>

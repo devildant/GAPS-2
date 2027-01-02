@@ -49,6 +49,7 @@ export const AUDIO_TRANSLATIONS = {
   "audio.libraries": { en: "Libraries to analyze", fr: "Bibliothèques à analyser" },
   "audio.noLibraries": { en: "No libraries of this type are available on {{server}}.", fr: "Aucune bibliothèque de ce type n’est disponible sur {{server}}." },
   "audio.requireMultilingual": { en: "Require multilingual audio", fr: "Exiger un audio multilingue" },
+  "audio.scheduleSaved": { en: "Schedule saved.", fr: "Planification enregistrée." },
   "audio.schedule": { en: "Automatic schedule", fr: "Planification automatique" },
   "audio.frequency": { en: "Frequency", fr: "Fréquence" },
   "audio.manual": { en: "Manual only", fr: "Manuelle uniquement" },

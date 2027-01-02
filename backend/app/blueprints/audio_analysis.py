@@ -50,7 +50,7 @@ def profiles():
     if request.method == 'POST':
         return jsonify(service.save(source, active, request.get_json(silent=True))), 201
     if request.args.get('overview') == 'true':
-        return jsonify(profiles=service.overview(scope))
+        return jsonify(service.overview(scope, request.args.get('history') == 'true'))
     saved, recoverable_count = service.list_profiles(source, active, scope)
     codes = {code for profile in saved for code in [profile['preferred'], *profile['required']] if code}
     return jsonify(profiles=saved, languages=language_options(codes),
@@ -115,6 +115,8 @@ def profile(profile_id):
     source, active, scope = _connection()
     service = current_app.audio_analysis_service
     if request.method == 'PUT':
+        if request.args.get('schedule') == 'true':
+            return jsonify(service.set_schedule(scope, profile_id, request.get_json(silent=True)))
         return jsonify(service.save(source, active, request.get_json(silent=True), profile_id))
     if request.method == 'DELETE':
         service.delete(scope, profile_id)

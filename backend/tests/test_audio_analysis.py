@@ -296,6 +296,38 @@ class AudioProfileTests(TestCase):
                 self.assertEqual(failed['lastRun']['status'], 'failed')
                 self.assertEqual(failed['result'], previous)
 
+    def test_schedule_only_edit_preserves_rules_and_criteria_only_edit_preserves_schedule(self):
+        profile = self.create()
+        url = f"{self.path}/{profile['id']}"
+        schedule = {'preset': 'weekly', 'day': 'thu', 'hour': 21, 'minute': 35, 'zone': 'Europe/Paris'}
+        for _ in range(2):
+            updated = self.client.put(url + '?schedule=true', json={'schedule': schedule}).json
+            self.assertEqual(updated['required'], profile['required'])
+            self.assertEqual(updated['libraries'], profile['libraries'])
+            self.assertEqual(updated['schedule'], schedule)
+        self.assertEqual(len(self.app.schedule_service._scheduler.get_jobs()), 1)
+        criteria = dict(CONFIG, preferred='de')
+        criteria.pop('schedule', None)
+        self.assertEqual(self.client.put(url, json=criteria).json['schedule'], schedule)
+        for data in ({}, {'schedule': {}}, {'schedule': None, 'name': 'wrong'}, {'schedule': schedule | {'zone': 'bad'}}):
+            self.assertEqual(self.client.put(url + '?schedule=true', json=data).status_code, 400)
+        self.assertEqual(self.client.get(url).json['profile']['schedule'], schedule)
+        self.assertEqual(self.client.put(url + '?schedule=true', json={'schedule': None}).json['preferred'], 'de')
+        self.assertFalse(self.app.schedule_service._scheduler.get_jobs())
+
+    def test_schedule_history_is_scoped_and_excludes_manual_events_and_missing_media_counters(self):
+        profile = self.create()
+        for index in range(12):
+            self.service._record_run(profile['id'], 'scheduled', 'skipped')
+        self.service._record_run(profile['id'], 'manual', 'failed')
+        self.service.trim_schedule_history(10)
+        url = self.path + '?overview=true&history=true'
+        history = self.client.get(url).json['history']
+        self.assertEqual(len(history), 10)
+        self.assertTrue(all(row['status'] == 'skipped' and 'missing' not in row for row in history))
+        self.app.plex_service.get_active_server.return_value = dict(ACTIVE, server='Other')
+        self.assertFalse(self.client.get(url).json['history'])
+
     def test_independent_schedules_restore_and_are_removed_with_profiles(self):
         schedule = {'preset': 'weekly', 'day': 'thu', 'hour': 5, 'minute': 30, 'zone': 'UTC'}
         one = self.create({'schedule': schedule})

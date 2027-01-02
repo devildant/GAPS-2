@@ -1,4 +1,6 @@
 import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { AudioAnalysisService, AudioOverview, AudioSchedule, ScheduledAudioEvent } from '../../../services/audio-analysis.service';
 import { ScheduleService, ScheduleConfig, ScheduleBlock, ScheduleType, SCHEDULE_LABELS } from '../../../services/schedule.service';
 import { ActiveServerService } from '../../../services/active-server.service';
 import { MediaLibrary } from '../../../models/media-server.model';
@@ -84,13 +86,74 @@ export class ScheduleSettingsComponent implements OnInit {
   constructor(
     private scheduleService: ScheduleService,
     private activeServerService: ActiveServerService,
+    private audioApi: AudioAnalysisService,
+    private route: ActivatedRoute,
   ) {}
 
+  audioProfiles: AudioOverview[] = [];
+  audioHistory: ScheduledAudioEvent[] = [];
+  audioProfile?: AudioOverview;
+  audioSchedule: AudioSchedule | null = null;
+  audioSaving = false;
+  audioMessage = '';
+  audioError = '';
+
+  private loadAudio(requested: string | null): void {
+    this.audioApi.overview(this.activeSource, true).subscribe({
+      next: response => {
+        this.audioProfiles = response.profiles;
+        this.audioHistory = response.history || [];
+        const selected = this.audioProfiles.find(profile => profile.id === requested);
+        this.selectAudio(selected?.id ?? this.audioProfiles[0]?.id);
+        if (requested && !selected) this.audioError = 'audio.error.notFound';
+        if (selected) setTimeout(() => document.getElementById('audio-schedule-profile')?.focus());
+      },
+      error: () => { this.audioError = 'audio.error.request'; },
+    });
+  }
+
+  selectAudio(id?: string): void {
+    this.audioProfile = this.audioProfiles.find(profile => profile.id === id);
+    this.audioSchedule = this.audioProfile?.schedule ? { ...this.audioProfile.schedule } : null;
+    this.audioMessage = this.audioError = '';
+  }
+
+  setAudioPreset(preset: string): void {
+    this.audioSchedule = preset ? {
+      hour: 4, minute: 0, day: 'mon', zone: this.localTimeZone || 'UTC',
+      ...this.audioSchedule, preset,
+    } : null;
+    this.audioMessage = this.audioError = '';
+  }
+
+  saveAudio(disable = false): void {
+    const profile = this.audioProfile;
+    if (!profile || this.audioSaving) return;
+    this.audioMessage = this.audioError = '';
+    this.audioSaving = true;
+    this.audioApi.saveSchedule(this.activeSource, profile.id, disable ? null : this.audioSchedule).subscribe({
+      next: saved => {
+        profile.schedule = saved.schedule;
+        profile.nextRunAt = saved.nextRunAt;
+        this.selectAudio(profile.id);
+        this.audioSaving = false;
+        this.audioMessage = 'audio.scheduleSaved';
+      },
+      error: error => {
+        this.audioSaving = false;
+        this.audioError = error.error?.errorKey || 'audio.error.request';
+      },
+    });
+  }
+
   ngOnInit(): void {
+    const requested = this.route.snapshot.queryParamMap.get('audio');
+    if (requested) this.activeTab = 'schedules';
     this.activeServerService.getActive().subscribe((active) => {
       if (active) {
         this.activeSource = active.source;
         this.activeServerName = active.server;
+        this.loadAudio(requested);
         this.libraries = active.libraries.filter(
           (lib: MediaLibrary) => lib.type === 'movie' || lib.type === 'show' || lib.type === 'tvshows'
         );
@@ -199,6 +262,7 @@ export class ScheduleSettingsComponent implements OnInit {
     this.scheduleService.setHistoryLimit(limit).subscribe({
       next: result => {
         if (this.schedule) this.schedule = { ...this.schedule, ...result };
+        this.audioHistory = this.audioHistory.slice(0, result.historyLimit);
         this.historyMessage = `Keeping the latest ${result.historyLimit} scheduled runs.`;
         this.savingHistory = false;
       },

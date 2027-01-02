@@ -92,6 +92,11 @@ export interface AudioEvent extends AudioRun {
   hasResults: boolean;
 }
 
+export interface ScheduledAudioEvent extends Omit<AudioEvent, 'hasResults'> {
+  id: string;
+  kind: AudioMedia;
+}
+
 export interface AudioOverview extends Pick<AudioProfile, 'id' | 'name' | 'kind' | 'libraries' | 'schedule' | 'nextRunAt'> {
   progress: AudioProgress | null;
   runs: AudioEvent[];
@@ -130,8 +135,14 @@ export class AudioAnalysisService {
 
   constructor(private http: HttpClient) {}
 
-  overview(source: MediaServerSource) {
-    return this.http.get<{ profiles: AudioOverview[] }>(this.url, { params: { source, overview: true } });
+  overview(source: MediaServerSource, history = false) {
+    return this.http.get<{ profiles: AudioOverview[]; history?: ScheduledAudioEvent[] }>(this.url, {
+      params: { source, overview: true, ...(history ? { history: true } : {}) },
+    });
+  }
+
+  saveSchedule(source: MediaServerSource, id: string, schedule: AudioSchedule | null) {
+    return this.http.put<AudioProfile>(`${this.url}/${id}`, { schedule }, { params: { source, schedule: true } });
   }
 
   profiles(source: MediaServerSource) {
@@ -172,9 +183,11 @@ export class AudioAnalysisService {
 
   save(source: MediaServerSource, settings: AudioSettings, id: string) {
     const options = { params: { source } };
+    // Hours may have changed on the scheduling page since this editor opened.
+    const { schedule, ...criteria } = settings;
     return id
-      ? this.http.put<AudioProfile>(`${this.url}/${id}`, settings, options)
-      : this.http.post<AudioProfile>(this.url, settings, options);
+      ? this.http.put<AudioProfile>(`${this.url}/${id}`, criteria, options)
+      : this.http.post<AudioProfile>(this.url, criteria, options);
   }
 
   scan(source: MediaServerSource, id: string) {

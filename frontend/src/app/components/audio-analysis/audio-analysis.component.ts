@@ -686,13 +686,6 @@ export class AudioAnalysisComponent {
     this.draft.required = this.draft.required.filter(code => code !== value);
   }
 
-  setSchedule(preset: string): void {
-    this.draft.schedule = preset ? {
-      hour: 4, minute: 0, day: 'mon', zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-      ...this.draft.schedule, preset,
-    } : null;
-  }
-
   save(startScan = false): void {
     if (!this.server || !this.canSave || this.busy) return;
     this.busy = true;
